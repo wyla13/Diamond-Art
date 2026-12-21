@@ -1,0 +1,3007 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Diamond Art Studio</title>
+<style>
+  :root{
+    --bg:#15111c; --panel:#201a2b; --panel2:#2a2338;
+    --line:rgba(255,255,255,.09);
+    --text:#f3edf9; --muted:#a89cb8;
+    --accent:#ff8f6b; --accent2:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%; overscroll-behavior:none; -webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:radial-gradient(1200px 800px at 75% -10%, #2a1f3d 0%, var(--bg) 55%) fixed;
+    color:var(--text); font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+    font-size:14px; display:flex; flex-direction:column; overflow:hidden;
+    height:100dvh; -webkit-tap-highlight-color:transparent;
+  }
+  button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+  button,label,.tab,select{-webkit-user-select:none;user-select:none}
+  textarea,input{ -webkit-user-select:text; user-select:text }
+  .hidden{display:none !important}
+
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;flex:0 0 auto;min-height:56px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;white-space:nowrap}
+  .brand .logo{font-size:19px}
+  .modes{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .tab{background:transparent;border:none;color:var(--muted);padding:7px 14px;border-radius:9px;font-weight:700;font-size:13px;transition:.15s}
+  .tab:hover:not(:disabled){color:var(--text)}
+  .tab.active{background:#3a3053;color:var(--text)}
+  .tab:disabled{opacity:.35;cursor:default}
+  .spacer{flex:1}
+  .progress{display:flex;align-items:center;gap:10px}
+  .progress .bar{width:190px;height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+  .progress .bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .15s}
+  #progText{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .icon-btn{background:var(--panel2);border:1px solid var(--line);border-radius:11px;width:38px;height:38px;font-size:17px;display:grid;place-items:center;transition:.15s}
+  .icon-btn:hover{background:#352c47}
+  .icon-btn.menu-btn{display:none}
+  .drawer-backdrop{display:none}
+  .active-chip{display:none}
+  .quick-play{display:none}
+
+  #main{flex:1;display:flex;min-height:0;min-width:0}
+  aside{width:310px;flex:0 0 auto;padding:4px 14px 16px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;scrollbar-width:thin}
+  aside section{display:flex;flex-direction:column;gap:10px}
+  aside h3{margin:0;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.5;margin:0}
+
+  .dropzone{
+    display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 14px;
+    border:1.5px dashed rgba(255,255,255,.2);border-radius:14px;cursor:pointer;text-align:center;
+    color:var(--muted);font-size:13px;transition:.15s;background:rgba(255,255,255,.02);line-height:1.45;
+  }
+  .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(255,143,107,.09);color:var(--text)}
+  .dropzone .dzIcon{font-size:26px}
+  .dropzone small{opacity:.75}
+
+  .slider-label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:600}
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline}
+  .slider-head .val{color:var(--accent2);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);height:22px;cursor:pointer}
+  input[type=range]:disabled{opacity:.35;cursor:default}
+  .mini-toggle{background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;margin-left:8px;letter-spacing:.05em;text-transform:uppercase;transition:.15s;vertical-align:1px}
+  .mini-toggle:hover{color:var(--text)}
+  .mini-toggle.active{background:rgba(255,143,107,.22);border-color:var(--accent);color:#ffd9cb}
+  label.check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+  label.check input{accent-color:var(--accent);width:16px;height:16px;margin:0;flex:0 0 auto}
+  label.check.disabled{opacity:.45;cursor:default}
+  .dmc-editor{display:flex;flex-direction:column;gap:8px}
+  .dmc-editor textarea{width:100%;min-height:112px;resize:vertical;background:#171220;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;font-family:ui-monospace,Consolas,monospace;line-height:1.45}
+  .dmc-editor textarea:focus{outline:none;border-color:var(--accent)}
+  .hint.err{color:#ff8f8f}
+
+  .ghost{
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:9px 13px;border-radius:11px;font-weight:600;font-size:13px;transition:.15s;white-space:nowrap;
+  }
+  .ghost:hover:not(:disabled){background:#352c47}
+  .ghost.active{background:rgba(255,143,107,.2);border-color:var(--accent);color:#ffd9cb}
+  .ghost:disabled,.primary:disabled{opacity:.38;cursor:default}
+  .primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#2a1630;
+    font-weight:800;padding:12px 16px;border-radius:12px;font-size:14px;white-space:nowrap;
+    box-shadow:0 6px 20px rgba(255,150,100,.22);transition:.15s;
+  }
+  .primary:hover:not(:disabled){filter:brightness(1.06)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1;min-width:0}
+  .actions{display:flex;flex-direction:column;gap:10px}
+  .field-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:600}
+  .field-row > span{min-width:0}
+  select.dropdown{
+    appearance:none;-webkit-appearance:none;-moz-appearance:none;
+    background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a89cb8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+    border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 32px 8px 12px;
+    font:inherit;font-weight:700;font-size:12.5px;max-width:64%;min-width:0;text-overflow:ellipsis;
+    cursor:pointer;transition:border-color .15s,background-color .15s;touch-action:manipulation;
+  }
+  select.dropdown:hover{border-color:rgba(255,255,255,.22);background-color:#31283f}
+  select.dropdown:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  select.dropdown option{background:#241d33;color:var(--text)}
+
+  .p-swatch{
+    width:36px;height:36px;border-radius:9px;display:grid;place-items:center;
+    font-weight:800;font-size:15px;flex:0 0 auto;border:1px solid rgba(0,0,0,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 4px rgba(0,0,0,.22);
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips .empty{color:var(--muted);font-size:12.5px}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--panel2);padding:4px 9px 4px 4px;border-radius:10px;border:1px solid var(--line)}
+  .chip .p-swatch{width:26px;height:26px;border-radius:7px;font-size:12.5px}
+  .chip-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  #playPanel{overflow:hidden}
+  #playPanel > section:first-child{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+  .palette-list{display:flex;flex-direction:column;gap:6px}
+  #playPanel .palette-list{flex:1;min-height:0;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+  .p-hex{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .p-row{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:var(--panel2);border:1.5px solid transparent;border-radius:12px;padding:7px 10px;
+    color:var(--text);transition:background .12s,border-color .12s,opacity .2s;
+  }
+  .p-row:hover{background:#332a46}
+  .p-row.active{border-color:var(--accent);background:#3a2d3f;box-shadow:0 0 0 3px rgba(255,143,107,.14)}
+  .p-row.done{opacity:.45}
+  .p-row.done .p-bar i{background:#7bd88f}
+  .p-mid{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .p-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-name small{color:var(--muted);font-weight:600;font-size:11.5px}
+  .p-bar{display:block;height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+  .p-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .18s}
+  @keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .p-row.nudge{animation:nudge .22s}
+
+  #stage{
+    position:relative;flex:1;min-width:0;min-height:0;margin:0 14px 14px 0;border-radius:16px;
+    overflow:hidden;background:#120e18;border:1px solid var(--line);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.5);user-select:none;
+  }
+  #view,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #view{touch-action:none}
+  #fx{pointer-events:none}
+
+  .empty-state{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font-size:15px;line-height:1.6;pointer-events:none}
+
+  .toast{
+    position:absolute;left:50%;bottom:26px;transform:translate(-50%,10px);opacity:0;transition:.25s;
+    background:rgba(20,15,28,.94);border:1px solid var(--line);padding:10px 16px;border-radius:12px;
+    font-size:13px;pointer-events:none;z-index:7;max-width:85%;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .ghost.arm{border-color:var(--accent);color:var(--accent)}
+
+  .prog-pill{
+    display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;
+    background:rgba(20,15,28,.82);border:1px solid var(--line);border-radius:99px;padding:4px 12px;
+    font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .resume{
+    position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;max-width:calc(100% - 24px);
+    display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:16px;
+    background:rgba(24,18,34,.96);border:1px solid var(--line);box-shadow:0 16px 44px rgba(0,0,0,.5);animation:fadeIn .25s;
+  }
+  .resume-txt{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.3;min-width:0}
+  .resume-txt small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+  .resume .row{gap:6px;flex-wrap:nowrap}
+
+  .win{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,10,20,.55);backdrop-filter:blur(6px);z-index:6;animation:fadeIn .3s}
+  .win-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px 34px;
+    text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:pop .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  .win-emoji{font-size:42px;line-height:1}
+  .win-card h2{margin:8px 0 4px;font-size:22px}
+  .win-card p{margin:0 0 18px;color:var(--muted);font-size:13.5px}
+  .win-card .row button{white-space:nowrap}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes pop{from{transform:scale(.8);opacity:0}}
+  @media (max-width:860px){ aside{width:252px} .brand span.bname{display:none} }
+
+  /* ---------- mobile layout: phones (portrait) and narrow windows ----------
+     The art gets the whole screen; the panels slide up as a bottom sheet from the ☰ button. */
+  @media (max-width:700px), (max-width:1000px) and (orientation:portrait){
+    header{padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top,0px));gap:8px;min-height:50px;position:relative;z-index:33}
+    .brand .bname{display:none}
+    .brand .logo{font-size:18px}
+    .modes{padding:3px}
+    .tab{padding:8px 11px;font-size:12px}
+    .icon-btn{width:42px;height:42px}
+    #playProgress{display:none}   /* progress lives in the pill over the art on phones */
+    #menuBtn{display:grid}
+    .drawer-backdrop{display:block;position:fixed;inset:0;z-index:31;background:rgba(8,6,14,.55);opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s}
+    body.drawer-open .drawer-backdrop{opacity:1;visibility:visible}
+
+    #main{display:block;position:relative}
+    #stage{position:absolute;inset:4px 10px calc(8px + env(safe-area-inset-bottom,0px)) 10px;margin:0;border-radius:14px}
+    aside{
+      position:fixed;left:0;right:0;bottom:0;z-index:32;width:100%;flex:none;max-height:80vh;
+      background:var(--panel);border-top:1px solid var(--line);border-radius:20px 20px 0 0;
+      box-shadow:0 -18px 50px rgba(0,0,0,.55);
+      padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));
+      transform:translateY(104%);visibility:hidden;transition:transform .26s ease,visibility .26s;
+    }
+    aside::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:rgba(255,255,255,.22);margin:0 auto 10px;flex:0 0 auto}
+    body.drawer-open aside:not(.hidden){transform:none;visibility:visible}
+    #setupPanel,#playPanel{overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+    .active-chip{display:flex;align-items:center;gap:6px;position:absolute;top:8px;left:8px;z-index:4;
+      background:rgba(20,15,28,.82);border:1px solid var(--line);border-radius:99px;padding:3px 11px 3px 4px;
+      color:var(--muted);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation}
+    .active-chip .ac-swatch{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:12px;border:1px solid rgba(0,0,0,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+    .active-chip .ac-left{font-variant-numeric:tabular-nums;white-space:nowrap}
+    body:not([data-mode="play"]) .active-chip{display:none}
+    #quickPlay{display:block;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;padding:13px 26px;font-size:14.5px}
+    body:not([data-mode="setup"]) #quickPlay{display:none}
+    body[data-mode="setup"] .toast{bottom:74px}
+    body[data-mode="play"] .prog-pill{display:block}
+
+    #playPanel{gap:8px;padding-top:12px}
+    #playPanel > section:first-child{flex:none;display:flex;flex-direction:column;gap:10px}
+    #playPanel > section:first-child h3{display:none}
+    #playPanel .play-hint{display:none}
+    #playPanel .palette-list{flex:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;gap:8px;-webkit-overflow-scrolling:touch}
+    #playPanel .p-row{flex:0 0 auto;width:auto;min-width:64px;flex-direction:column;align-items:center;gap:5px;padding:6px 8px;border-radius:12px}
+    #playPanel .p-row .p-mid{align-items:center;width:100%;gap:4px}
+    #playPanel .p-hex{display:none}
+    #playPanel .p-name{font-size:11px;color:var(--muted);max-width:100%;text-align:center}
+    #playPanel .p-name small{font-size:11px}
+    #playPanel .p-bar{width:100%;min-width:46px}
+    #playPanel .actions{gap:8px}
+    .ghost{padding:11px 12px}
+    select.dropdown{padding:10px 34px 10px 12px;font-size:13px}
+    .empty-state{font-size:13.5px;padding:18px}
+    .toast{bottom:12px;font-size:12.5px}
+    .win-card{padding:22px 20px;max-width:92%}
+    .win-card .row{flex-wrap:wrap}
+    .resume{left:8px;right:8px;bottom:8px;transform:none;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+    .resume-txt{align-items:center;text-align:center}
+    .resume .row button{flex:1}
+  }
+  @media (hover:none) and (pointer:coarse){ .desk-hint{display:none} }
+</style>
+</head>
+<body data-mode="setup">
+
+<header>
+  <div class="brand"><span class="logo">💎</span><span class="bname">Diamond Art Studio</span></div>
+  <nav class="modes">
+    <button id="tabSetup" class="tab active" type="button">1 · Picture</button>
+    <button id="tabPlay" class="tab" type="button" disabled>2 · Play</button>
+  </nav>
+  <div class="spacer"></div>
+  <div id="playProgress" class="progress hidden">
+    <span id="progText">0 / 0</span>
+    <div class="bar"><i id="progFill"></i></div>
+  </div>
+  <button id="soundBtn" class="icon-btn" type="button" title="Toggle sound" aria-label="Toggle sound" aria-pressed="true">🔊</button>
+  <button id="menuBtn" class="icon-btn menu-btn" type="button" title="Settings, colors &amp; tools" aria-label="Open settings, colors and tools" aria-expanded="false">☰</button>
+</header>
+
+<div id="main">
+  <aside id="setupPanel">
+    <section>
+      <h3>Picture</h3>
+      <label id="dropzone" class="dropzone">
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <span class="dzIcon">🖼️</span>
+        <span id="dzText">Drop a picture here<br><small>or click to browse</small></span>
+      </label>
+      <button id="sampleBtn" class="ghost" type="button">✨ Try a sample picture</button>
+    </section>
+
+    <section>
+      <h3>Chart settings</h3>
+      <label class="slider-label">
+        <span class="slider-head"><span>Detail</span><span class="val" id="colsVal">48</span></span>
+        <input type="range" id="colsRange" min="16" max="96" step="4" value="48">
+      </label>
+      <div class="slider-label">
+        <div class="slider-head"><span>Colors <button id="colorsAutoBtn" class="mini-toggle active" type="button" aria-pressed="true" title="Pick the number of colors automatically from the picture">Auto</button></span><span class="val" id="colorsVal">auto</span></div>
+        <input type="range" id="colorsRange" min="3" max="48" step="1" value="12" disabled>
+      </div>
+      <p class="hint">Detail = columns across the picture. <b>Auto</b> picks the color count from the picture itself — switch it off to choose a max yourself (fewer colors = easier and faster to place; 10–16 is the sweet spot). With DMC matching on, this caps how many DMC shades are used.</p>
+      <label class="field-row">
+        <span>Drill shape</span>
+        <select id="drillSelect" class="dropdown" aria-label="Drill shape" title="How placed gems look — round drills (circular gems) or square drills (square gems that fill each cell)">
+          <option value="rounded">● Rounded</option>
+          <option value="square">■ Square</option>
+        </select>
+      </label>
+      <p class="hint">Drill shape = how placed gems look: <b>Rounded</b> uses circular round drills, <b>Square</b> uses square drills that fill each cell — like the two kinds of real diamond art. It also applies to Preview and ⬇ Save picture.</p>
+    </section>
+
+    <section>
+      <h3>DMC colors</h3>
+      <label class="check disabled" title="Import a DMC color list first">
+        <input type="checkbox" id="dmcUse" disabled>
+        <span>Match chart to my DMC palette</span>
+      </label>
+      <p id="dmcStatus" class="hint">No DMC list loaded yet.</p>
+      <button id="dmcImportBtn" class="ghost" type="button">📥 Import DMC list</button>
+      <div id="dmcEditor" class="dmc-editor hidden">
+        <textarea id="dmcText" spellcheck="false" placeholder="One color per line, e.g.&#10;310, Black, #000000&#10;B5200, White, #FFFFFF&#10;3843, Electric Blue, #1e6fb8"></textarea>
+        <div class="row">
+          <button id="dmcFileBtn" class="ghost" type="button">📄 From file</button>
+          <input id="dmcFileInput" type="file" accept=".txt,.csv,.tsv,.json,text/plain,text/csv,application/json" hidden>
+          <button id="dmcSaveBtn" class="ghost" type="button">✓ Save list</button>
+        </div>
+        <div class="row">
+          <button id="dmcCancelBtn" class="ghost" type="button">Cancel</button>
+          <button id="dmcClearBtn" class="ghost" type="button">🗑 Remove</button>
+        </div>
+        <button id="dmcBuiltinBtn" class="ghost" type="button">↺ Built-in DMC list</button>
+        <p id="dmcErr" class="hint err"></p>
+      </div>
+    </section>
+
+    <section>
+      <h3>Drill palette</h3>
+      <div id="paletteChips" class="chips"><div class="empty">No chart yet — add a picture above.</div></div>
+      <p id="chartStats" class="hint"></p>
+    </section>
+
+    <section class="actions">
+      <button id="playBtn" class="primary" type="button" disabled>▶ Start placing</button>
+      <div class="row">
+        <button id="pngBtn" class="ghost" type="button" disabled>⬇ Chart PNG</button>
+        <button id="jsonBtn" class="ghost" type="button" disabled>⬇ JSON</button>
+      </div>
+    </section>
+  </aside>
+
+  <aside id="playPanel" class="hidden">
+    <section>
+      <h3>Drill colors</h3>
+      <p class="hint play-hint">Pick a color, then tap matching symbols. <b>✋ Drag paint</b> lets you hold and sweep across cells; <b>☝ Click each</b> places one gem per click, like real diamond art. Pinch / wheel = zoom · 🖐 Pan (or two fingers) moves the view · 🎯 Next jumps to the next square of the selected color<span class="desk-hint"> · Space+drag = pan · Z undo · Y redo · N next spot · P preview · F fit · L lighting · H highlight · +/− zoom · arrows pan</span>.</p>
+      <div id="paletteList" class="palette-list"></div>
+    </section>
+    <section class="actions">
+      <div class="row">
+        <button id="undoBtn" class="ghost" type="button" title="Undo the last stroke (Z)" disabled>↶ Undo</button>
+        <button id="redoBtn" class="ghost" type="button" title="Redo the last undone stroke (Y)" disabled>↷ Redo</button>
+        <button id="panBtn" class="ghost" type="button" aria-pressed="false">🖐 Pan</button>
+      </div>
+      <label class="field-row">
+        <span>Placing style</span>
+        <select id="placeSelect" class="dropdown" aria-label="Placing style" title="Drag paint = hold and sweep across matching cells · Click each = one gem per click, like real diamond art">
+          <option value="drag">✋ Drag paint</option>
+          <option value="click">☝ Click each</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span>Highlight unfinished drills</span>
+        <select id="hintsSelect" class="dropdown" aria-label="Highlight unfinished drills" title="Pulse the squares still left to fill for the selected color">
+          <option value="on">✨ On</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span>Gem lighting</span>
+        <select id="lightSelect" class="dropdown" aria-label="Gem lighting" title="How placed gems catch the light">
+          <option value="off">Off</option>
+          <option value="glow">✦ Glow</option>
+          <option value="sparkle">✨ Sparkle</option>
+        </select>
+      </label>
+      <div class="row">
+        <button id="nextBtn" class="ghost" type="button" title="Jump to the next unplaced square of this color (N)">🎯 Next</button>
+        <button id="previewBtn" class="ghost" type="button" aria-pressed="false">👁 Preview</button>
+        <button id="fitBtn" class="ghost" type="button" title="Fit the whole chart in view (F)">⤢ Fit</button>
+      </div>
+      <div class="row">
+        <button id="restartBtn" class="ghost" type="button" title="Clear all gems on this chart and start over">↺ Restart</button>
+        <button id="backBtn" class="ghost" type="button">← Edit picture</button>
+      </div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <canvas id="fx"></canvas>
+    <div id="emptyHint" class="empty-state">Upload a picture (or try the sample)<br>to generate your diamond art chart ✨</div>
+    <div id="progPill" class="prog-pill" aria-hidden="true">0 / 0</div>
+    <button id="activeChip" class="active-chip" type="button" title="Current color — tap to pick another" aria-label="Current color — open the color list"><span class="ac-swatch" id="acSwatch">A</span><span class="ac-left" id="acLeft">0 left</span></button>
+    <button id="quickPlay" class="primary quick-play hidden" type="button">▶ Start placing</button>
+    <div id="resumeBar" class="resume hidden">
+      <span class="resume-txt"><b>Continue your chart?</b><small id="resumeSub"></small></span>
+      <div class="row">
+        <button id="resumeGo" class="primary" type="button">▶ Continue</button>
+        <button id="resumeDrop" class="ghost" type="button">Start fresh</button>
+      </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <div id="winOverlay" class="win hidden">
+      <div class="win-card">
+        <div class="win-emoji">💎✨</div>
+        <h2>Picture complete!</h2>
+        <p id="winStats"></p>
+        <div class="row">
+          <button id="winAgain" class="ghost" type="button">↺ Play again</button>
+          <button id="winSave" class="ghost" type="button">⬇ Save picture</button>
+          <button id="winNew" class="primary" type="button">🖼 New picture</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+<script>
+'use strict';
+// ====== BEGIN PURE (extracted by tests) ======
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// symbol pool: A-Z, then a-z, then 0-9 (62 single-char symbols)
+const SYMBOLS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+/* Built-in DMC color list — 489 shades. One color per line: DMC Code, Color Name, HEX */
+const BUILTIN_DMC_TEXT=`
+B5200,Snow White,#FAFAFF
+BLANC,White,#FCFCFC
+ECRU,Ecru,#EDDEC4
+01,White Tin,#C5C5C5
+02,Tin,#ABABAB
+03,Medium Tin,#908F90
+04,Dark Tin,#676464
+05,Light Driftwood,#BBAFA5
+06,Medium Light Driftwood,#B4A293
+07,Driftwood,#746256
+08,Dark Driftwood,#695B50
+09,Very Dark Cocoa,#483837
+10,Very Light Tender Green,#CECEB8
+11,Light Tender Green,#E0DC84
+12,Tender Green,#CFC662
+13,Medium Light Nile Green,#98C29C
+14,Pale Apple Green,#CED194
+15,Apple Green,#CDD684
+16,Light Chartreuse,#B0B56A
+17,Light Yellow Plum,#D5C551
+18,Yellow Plum,#D9BF4A
+19,Medium Light Autumn Gold,#CC9C52
+20,Shrimp,#F7D1B3
+21,Light Alizarin,#C0614D
+22,Alizarin,#922A29
+23,Apple Blossom,#E8DADF
+24,White Lavender,#E0D9E4
+25,Ultra Light Lavender,#D0CADB
+26,Pale Lavender,#BBB0D1
+27,White Violet,#D9D4D8
+28,Medium Light Eggplant,#8178A0
+29,Eggplant,#493C5E
+30,Medium Light Blueberry,#8A89B0
+31,Blueberry,#65629D
+32,Dark Blueberry,#565385
+33,Fuchsia,#884B8E
+34,Dark Fuchsia,#7A3070
+35,Very Dark Fuchsia,#58274B
+150,Dusty Rose ultra very dark,#911238
+151,Dusty Rose very light,#F2A8BA
+152,Shell Pink medium light,#CC8285
+153,Violet very light,#D19EC4
+154,Grape very dark,#38172B
+155,Blue Violet medium dark,#7665AB
+156,Blue Violet medium light,#737DB3
+157,Cornflower Blue very light,#95ABCA
+158,Cornflower Blue medium,#303065
+159,Grey Blue light,#97A6C5
+160,Grey Blue medium,#66759C
+161,Grey Blue,#4F5C85
+162,Blue ultra very light,#A2C1D0
+163,Celadon Green medium,#44715B
+164,Forest Green light,#87BF78
+165,Moss Green very light,#CDC965
+166,Moss Green medium light,#A19F20
+167,Yellow Beige very dark,#8D643A
+168,Pewter very light,#ABB3B7
+169,Pewter light,#707A7A
+208,Lavender very dark,#824596
+209,Lavender dark,#A66CB3
+210,Lavender medium,#BE91CD
+211,Lavender light,#D6B5E3
+221,Shell Pink very dark,#6D2329
+223,Shell Pink light,#B35C65
+224,Shell Pink very light,#D48F8B
+225,Shell Pink ultra very light,#F5C4BD
+300,Mahogany very dark,#632E20
+301,Mahogany medium,#994725
+304,Christmas Red medium,#9A0029
+307,Lemon,#FBDE18
+309,Rose deep,#AD203E
+310,Black,#0C0C0C
+311,Navy Blue medium,#203050
+312,Navy Blue light,#23426F
+315,Antique Mauve dark,#6F3842
+316,Antique Mauve medium,#AF6A7F
+317,Pewter Grey,#4F5460
+318,Steel Grey light,#808796
+319,Pistachio Green very dark,#25402C
+320,Pistachio Green medium,#5A7F5A
+321,Christmas Red,#AC0025
+322,Baby Blue dark,#40669B
+326,Rose very deep,#A61238
+327,Violet,#5E2E5E
+333,Blue Violet very dark,#4F3687
+334,Baby Blue medium,#4A75A6
+335,Rose,#D44464
+336,Navy Blue,#202C4F
+340,Blue Violet medium,#7C76BE
+341,Blue Violet light,#929ECB
+347,Salmon very dark,#A62030
+349,Coral dark,#BD1C29
+350,Coral medium,#D43434
+351,Coral,#E04D46
+352,Coral light,#F27365
+353,Peach,#FEA693
+355,Terra Cotta dark,#882E2C
+356,Terra Cotta medium,#AD4F45
+367,Pistachio Green dark,#406647
+368,Pistachio Green light,#7BA476
+369,Pistachio Green very light,#C1D49D
+370,Mustard medium,#826E3D
+371,Mustard,#8F7A47
+372,Mustard light,#A39361
+400,Mahogany dark,#753321
+402,Mahogany very light,#E8895B
+407,Clay Brown (3773),#B17260
+413,Pewter Grey dark,#3D4247
+414,Steel Grey dark,#646B78
+415,Pearl Grey,#9FA6B1
+420,Hazelnut Brown dark,#8E6034
+422,Hazelnut Brown light,#BC935B
+433,Brown medium,#643823
+434,Brown light,#804625
+435,Brown very light,#A36134
+436,Tan,#B97C4A
+437,Tan light,#D19C6A
+444,Lemon dark,#F0B900
+445,Lemon light,#F7F57A
+451,Shell Grey dark,#7A6C6C
+452,Shell Grey medium,#9F8B8B
+453,Shell Grey light,#BFADA6
+469,Avocado Green,#575F23
+470,Avocado Green light,#6A7830
+471,Avocado Green very light,#8D9D54
+472,Avocado Green ultra light,#BBBB60
+498,Christmas Red dark,#880025
+500,Blue Green very dark,#253D36
+501,Blue Green dark,#36544A
+502,Blue Green,#547565
+503,Blue Green medium,#839C8B
+505,Jade Green,#2C6142
+517,Wedgewood dark,#236391
+518,Wedgewood light,#3D84A4
+519,Sky Blue,#78B1C8
+520,Fern Green dark,#3A4734
+522,Fern Green,#727D5F
+523,Fern Green light,#8E9773
+524,Fern Green very light,#9AA284
+535,Ash Grey very light,#4B4B46
+543,Beige Brown ultra very light,#E5C7AD
+550,Violet very dark,#47184B
+552,Violet medium,#7B3881
+553,Violet,#924F92
+554,Violet light,#C48BC3
+561,Jade very dark,#295544
+562,Jade medium,#3A7C5A
+563,Jade light,#6DB18C
+564,Jade very light,#8BC9A3
+580,Moss Green dark,#5C5F20
+581,Moss Green,#797B29
+597,Turquoise,#4D929F
+598,Turquoise light,#7AB2B5
+600,Cranberry very dark,#AF0047
+601,Cranberry dark,#C61B57
+602,Cranberry medium,#D7306D
+603,Cranberry,#E94F8C
+604,Cranberry light,#F67AAD
+605,Cranberry very light,#FE98C1
+606,Burnt Orange-Red,#E81820
+608,Burnt Orange,#FF4225
+610,Drab Brown dark,#604A30
+611,Drab Brown,#705A3D
+612,Drab Brown light,#99815A
+613,Drab Brown very light,#AC966D
+632,Desert Sand ultra very dark,#723D34
+640,Beige Grey very dark,#72644F
+642,Beige Grey dark,#8C7D63
+644,Beige Grey medium,#BAB094
+645,Beaver Grey very dark,#4E5847
+646,Beaver Grey dark,#696359
+647,Beaver Grey medium,#7D7B70
+648,Beaver Grey light,#98988B
+666,Christmas Red bright,#C90023
+676,Old Gold light,#E6B469
+677,Old Gold very light,#EACF8E
+680,Old Gold dark,#A67334
+699,Christmas Green,#005F3D
+700,Christmas Green bright,#00703E
+701,Christmas Green light,#0D7338
+702,Kelly Green,#34853E
+703,Chartreuse,#60A746
+704,Chartreuse bright,#78AD44
+712,Cream,#F3E8D2
+718,Plum,#A7206F
+720,Orange Spice dark,#D2421B
+721,Orange Spice medium,#F25C2C
+722,Orange Spice light,#FF824A
+725,Topaz,#FCBA40
+726,Topaz light,#FFD447
+727,Topaz very light,#FFE471
+728,Golden Yellow,#EFAD3D
+729,Old Gold medium,#C28940
+730,Olive Green very dark,#574D20
+732,Olive Green (731),#695C20
+733,Olive Green medium,#988630
+734,Olive Green light,#B09D47
+738,Tan very light,#D5A978
+739,Tan ultra very light,#EDCDA6
+740,Tangerine (971),#FF6C1B
+741,Tangerine medium,#FF8820
+742,Tangerine light,#FFA523
+743,Yellow medium,#FFC847
+744,Yellow pale,#FFDE7A
+745,Yellow light pale,#FFDF89
+746,Off White,#FAF1C7
+747,Sky Blue very light,#ADDBE1
+754,Peach light,#F4B096
+758,Terra Cotta very light,#DB917A
+760,Salmon,#E5787F
+761,Salmon light,#F5A3A8
+762,Pearl Grey very light,#C4C5CE
+772,Yellow Green very light,#C2DA97
+775,Baby Blue very light,#B4CFDB
+777,Raspberry very dark,#780D2C
+778,Antique Mauve very light,#C9949E
+779,Cocoa dark,#543836
+780,Topaz ultra very dark,#8C4A23
+782,Topaz dark (781),#AC6520
+783,Topaz medium,#D0842C
+791,Cornflower Blue very dark,#2E2960
+792,Cornflower Blue dark,#3A3E82
+793,Cornflower Blue medium,#546497
+794,Cornflower Blue light,#708AB8
+796,Royal Blue dark,#242B70
+797,Royal Blue,#293A7C
+798,Delft Blue dark,#3D5FA3
+799,Delft Blue medium,#537BB5
+800,Delft Blue pale,#8EB2D4
+801,Coffee Brown dark,#573324
+803,Baby Blue ultra very dark,#203660
+807,Peacock Blue dark,#6D9DC7
+809,Delft Blue,#5C92BB
+813,Blue light,#6D9BC2
+814,Garnet dark,#5B1325
+815,Garnet medium,#700D23
+816,Garnet,#89132C
+817,Coral Red very dark,#A60D1B
+818,Baby Pink,#FFD0D2
+819,Baby Pink light,#FFDEDA
+820,Royal Blue very dark,#202063
+822,Beige Grey light,#E0D6BA
+823,Navy Blue dark,#20233A
+824,Blue very dark,#1B3E71
+825,Blue dark,#1B4F86
+826,Blue medium,#306BA1
+827,Blue very light,#87B4D0
+828,Blue ultra very light,#A6C9D4
+829,Golden Olive very dark,#5F4220
+830,Golden Olive dark,#694B23
+831,Golden Olive medium,#785C25
+832,Golden Olive,#9A762C
+833,Golden Olive light,#B08D3E
+834,Golden Olive very light,#C7A550
+838,Beige Brown very dark,#453029
+839,Beige Brown dark,#553D34
+840,Beige Brown medium,#7F5C4A
+841,Beige Brown light,#9B7863
+842,Beige Brown very light,#BF9F87
+844,Beaver Grey ultra dark,#3D3D36
+869,Hazelnut Brown very dark,#704725
+890,Pistachio Green ultra dark,#1B3623
+891,Carnation dark,#EF2C46
+892,Carnation medium,#F43853
+893,Carnation light,#FB4D6D
+894,Carnation very light,#FF7C9A
+895,Hunter Green very dark,#253D25
+898,Coffee Brown very dark,#4A2E23
+899,Rose medium,#EB6682
+900,Burnt Orange dark,#C63423
+902,Garnet very dark,#5B202E
+904,Parrot Green very dark,#345F25
+905,Parrot Green dark,#3D7123
+906,Parrot Green medium,#5A8B23
+907,Parrot Green light,#87A623
+909,Emerald Green very dark,#006540
+910,Emerald Green dark,#007A4B
+911,Emerald Green medium,#008853
+912,Emerald Green light,#309C66
+913,Nile Green medium,#4DAF78
+915,Plum dark,#76003D
+917,Plum medium,#911B5B
+918,Red Copper dark,#7B2E23
+919,Red Copper,#912920
+920,Copper medium,#A43D25
+921,Copper,#BC4D2E
+922,Copper light,#D7633A
+924,Grey Green very dark,#294247
+926,Grey Green medium,#617878
+927,Grey Green light,#889A97
+928,Grey Green very light,#ABB5B1
+930,Antique Blue dark,#30465A
+931,Antique Blue medium,#536A82
+932,Antique Blue light,#758FA6
+934,Black Avocado Green,#2E3425
+935,Avocado Green dark,#363D2C
+936,Avocado Green very dark,#424423
+937,Avocado Green medium,#465429
+938,Coffee Brown ultra dark,#3D2923
+939,Navy Blue very dark,#1B1B2C
+943,Aquamarine medium,#008F79
+945,Tawny medium,#EEB28F
+946,Burnt Orange medium,#F53D1C
+947,Burnt Orange,#FF4A1B
+948,Peach very light,#FDD5C1
+950,Desert Sand light,#DFAC93
+951,Tawny light,#F7CEA9
+954,Nile Green,#6CBE87
+955,Nile Green light,#97DCA8
+956,Geranium,#F94472
+957,Geranium pale,#FF7CA2
+958,Sea Green dark,#009887
+959,Sea Green medium,#30AD9D
+961,Dusty Rose dark,#D94B6F
+962,Dusty Rose medium,#E46486
+963,Dusty Rose ultra very light,#FFBAC4
+964,Sea Green light,#75CDC1
+966,Baby Green medium,#8DBF8E
+967,Apricot very light,#FFBEA9
+970,Pumpkin light,#FF6624
+972,Canary deep,#FFA400
+973,Canary bright,#FFCF00
+975,Golden Brown dark,#793A20
+976,Golden Brown medium,#C46A2C
+977,Golden Brown light,#E6833D
+986,Forest Green very dark,#25502C
+987,Forest Green dark,#42663A
+988,Forest Green medium,#5A8044
+989,Forest Green,#6C9254
+991,Aquamarine dark,#0D5850
+992,Aquamarine medium,#369380
+993,Aquamarine light,#55AB90
+995,Electric Blue dark,#006FBC
+996,Electric Blue medium,#0097E1
+3011,Khaki Green dark,#5C5830
+3012,Khaki Green medium,#7D7340
+3013,Khaki Green light,#A39F6A
+3021,Brown Grey very dark,#46382E
+3022,Brown Grey medium,#73725F
+3023,Brown Grey light,#938D76
+3024,Brown Grey very light,#B9B09F
+3031,Mocha Brown very dark,#422E25
+3032,Mocha Brown medium,#968669
+3033,Mocha Brown very light,#D2BDA6
+3041,Antique Violet medium,#725465
+3042,Antique Violet light,#967C8D
+3045,Yellow Beige dark,#9F7646
+3046,Yellow Beige medium,#C5A966
+3047,Yellow Beige light,#DBC991
+3051,Green Grey dark,#464D2E
+3052,Green Grey medium,#717C54
+3053,Green Grey,#8B9669
+3064,Desert Sand,#B87359
+3072,Beaver Grey very light,#C2C6BE
+3078,Golden Yellow very light,#FAEB97
+3325,Baby Blue light,#8EB8D8
+3326,Rose light (776),#F793A6
+3328,Salmon dark,#C1424B
+3340,Apricot medium,#FF6647
+3341,Apricot,#FF8166
+3345,Hunter Green dark,#344A25
+3346,Hunter Green,#4D6130
+3347,Yellow Green medium,#6B834A
+3348,Yellow Green light,#A3B86A
+3350,Dusty Rose ultra dark,#9E2946
+3354,Dusty Rose light,#E7899E
+3362,Pine Green dark,#424A33
+3363,Pine Green medium,#5B6B4A
+3364,Pine Green,#89965F
+3371,Black Brown,#2B2421
+3607,Plum light,#BF3D8F
+3608,Plum very light,#D770AD
+3609,Plum ultra light,#E591CE
+3685,Mauve dark,#6A1836
+3687,Mauve,#B13D64
+3688,Mauve medium,#D16987
+3689,Mauve light,#F5ACC2
+3705,Melon dark,#EE3A4D
+3706,Melon medium,#FF6175
+3708,Melon light,#FF889E
+3712,Salmon medium,#CF575C
+3713,Salmon very light,#FFC7C7
+3716,Dusty Rose very light,#FE97AF
+3721,Shell Pink dark,#85303A
+3722,Shell Pink medium,#99444D
+3726,Antique Mauve dark,#804653
+3727,Antique Mauve light,#C9899C
+3731,Dusty Rose very dark,#C1405F
+3733,Dusty Rose,#E06C85
+3740,Antique Violet dark,#5C3E4D
+3743,Antique Violet very light,#BBA9B8
+3746,Blue Violet dark,#604F9F
+3747,Blue Violet very light,#ADBADF
+3750,Antique Blue very dark,#23384F
+3752,Antique Blue very light,#9DB1BD
+3753,Antique Blue ultra very light,#B1C6D7
+3755,Baby Blue,#6998C4
+3756,Baby Blue ultra very light,#DDEDF3
+3760,Wedgewood (806),#2C6F99
+3761,Sky Blue light,#8EC4D8
+3765,Very Dark Peacock Blue,#005879
+3766,Peacock Blue light,#58A2B9
+3768,Grey Green dark,#425B61
+3770,Tawny very light,#FFE6C9
+3771,Terra Cotta ultra very light,#DF9B7B
+3772,Desert Sand very dark,#935A4B
+3774,Desert Sand very light,#E9BEA6
+3776,Mahogany light,#BD5F36
+3777,Terra Cotta very dark,#822529
+3778,Terra Cotta light,#C1695A
+3779,Terra Cotta ultra very light,#E8A492
+3781,Mocha Brown dark,#503D2E
+3782,Mocha Brown light,#AC9278
+3787,Brown Grey dark,#50473D
+3790,Beige Grey ultra dark,#614D3D
+3799,Pewter Grey very dark,#303438
+3801,Christmas Red light,#E02338
+3802,Antique Mauve very dark,#602C36
+3803,Mauve medium,#7B2544
+3804,Cyclamen Pink dark,#BA1861
+3805,Cyclamen Pink,#CC2B73
+3806,Cyclamen Pink light,#E45592
+3807,Cornflower Blue,#47548F
+3808,Turquoise ultra very dark,#004757
+3809,Turquoise very dark,#135C6D
+3810,Turquoise dark,#347B8C
+3811,Turquoise very light,#95C5C6
+3812,Sea Green very dark,#00887C
+3813,Blue Green light,#8CAC9D
+3814,Aquamarine,#0D7163
+3815,Celadon Green dark,#386A57
+3816,Celadon Green,#53836F
+3817,Celadon Green light,#82AB96
+3818,Emerald Green ultra very dark,#004F36
+3819,Moss Green light,#B8B738
+3820,Straw dark,#D6962B
+3821,Straw,#E3B044
+3822,Straw light,#F0C65F
+3823,Yellow ultra pale,#FEEDB4
+3824,Apricot light,#FFA58D
+3825,Pumpkin pale,#FF9A63
+3826,Golden Brown,#9C4D25
+3827,Golden Brown pale,#E19858
+3828,Hazelnut Brown,#A67946
+3829,Old Gold very dark,#A46C2E
+3830,Terra Cotta,#9C3A36
+3831,Raspberry dark,#A8203A
+3832,Raspberry medium,#C63850
+3833,Raspberry light,#CF556A
+3834,Grape dark,#5B294A
+3835,Grape medium,#714061
+3836,Grape light,#A26C90
+3837,Lavender ultra dark,#6C3681
+3838,Lavender Blue dark,#4A5CA6
+3839,Lavender Blue medium,#5B70AE
+3840,Lavender Blue light,#85A3CE
+3841,Baby Blue pale,#9FBCCE
+3842,Wedgewood dark,#0D3E6B
+3843,Electric Blue,#0081C7
+3844,Bright Turquoise dark,#0089B2
+3845,Bright Turquoise medium,#009BBE
+3846,Bright Turquoise light,#00AFD1
+3847,Teal Green dark,#00504D
+3848,Teal Green medium,#186D6A
+3849,Teal Green light,#44918D
+3850,Bright Green dark,#00856B
+3851,Bright Green light,#009F82
+3852,Straw very dark,#C3801B
+3853,Autumn Gold dark,#D1642C
+3854,Autumn Gold medium,#F29347
+3855,Autumn Gold light,#F9C170
+3856,Mahogany ultra very light,#E5A472
+3857,Rosewood dark,#572523
+3858,Rosewood medium,#753D36
+3859,Rosewood light,#B26D5C
+3860,Cocoa,#6F4F4B
+3861,Cocoa light,#8D6C6A
+3862,Mocha Beige dark,#7C553E
+3863,Mocha Beige medium,#92694F
+3864,Mocha Beige light,#B1896F
+3865,Winter White,#F7F7F0
+3866,Mocha Brown ultra very light,#DDD1BE
+504,Blue Green Very Light,#ACDAC1
+731,Olive Green Dark,#6B580B
+776,Pink Medium,#FCA8AD
+781,Topaz Very Dark,#A25F1F
+806,Peacock Blue Dark,#1D6C87
+971,Pumpkin,#FC670D
+3773,Desert Sand Medium,#CF866D
+`.trim();
+
+/* ---------- color math (sRGB <-> OKLab) ---------- */
+function srgb2lin(c){ c=clamp(c,0,255)/255; return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055,2.4); }
+function lin2srgb(c){ c=clamp(c,0,1); const v=c<=0.0031308 ? 12.92*c : 1.055*Math.pow(c,1/2.4)-0.055; return clamp(v,0,1)*255; }
+
+function rgb2oklab(r,g,b){
+  const lr=srgb2lin(r), lg=srgb2lin(g), lb=srgb2lin(b);
+  const l=Math.cbrt(0.4122214708*lr+0.5363325363*lg+0.0514459929*lb);
+  const m=Math.cbrt(0.2119034982*lr+0.6806995451*lg+0.1073969566*lb);
+  const s=Math.cbrt(0.0883024619*lr+0.2817188376*lg+0.6299787005*lb);
+  return [
+    0.2104542553*l+0.7936177850*m-0.0040720468*s,
+    1.9779984951*l-2.4285922050*m+0.4505937099*s,
+    0.0259040371*l+0.7827717662*m-0.8086757660*s
+  ];
+}
+function oklab2rgb(L,a,b){
+  const l_=L+0.3963377774*a+0.2158037573*b;
+  const m_=L-0.1055613458*a-0.0638541728*b;
+  const s_=L-0.0894841775*a-1.2914855480*b;
+  const l=l_*l_*l_, m=m_*m_*m_, s=s_*s_*s_;
+  return [
+    lin2srgb( 4.0767416621*l-3.3077115913*m+0.2309699292*s),
+    lin2srgb(-1.2684380046*l+2.6097574011*m-0.3413193965*s),
+    lin2srgb(-0.0041960863*l-0.7034186147*m+1.7076147010*s)
+  ];
+}
+function rgbToHex(rgb){ return '#'+rgb.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join(''); }
+function textColorFor(rgb){
+  const L=0.2126*srgb2lin(rgb[0])+0.7152*srgb2lin(rgb[1])+0.0722*srgb2lin(rgb[2]);
+  const cw=1.05/(L+0.05), cb=(L+0.05)/0.05;
+  return cw>=cb ? 'rgba(255,255,255,0.92)' : 'rgba(20,16,26,0.86)';
+}
+function mixC(rgb,target,t){ return [Math.round(rgb[0]+(target[0]-rgb[0])*t),Math.round(rgb[1]+(target[1]-rgb[1])*t),Math.round(rgb[2]+(target[2]-rgb[2])*t)]; }
+function cssRGB(rgb,alpha){ return alpha===undefined ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`; }
+
+/* ---------- k-means in OKLab, deterministic farthest-point seeding ---------- */
+function kmeans(pts, k, iters){
+  iters=iters||18;
+  const n=pts.length/3;
+  k=Math.max(1,Math.min(k,n));
+  const centers=new Float32Array(k*3);
+  const labels=new Int32Array(n);
+  const dmin=new Float32Array(n);
+
+  // seed 0: point farthest from the global mean
+  let mL=0,mA=0,mB=0;
+  for(let i=0;i<n;i++){ mL+=pts[i*3]; mA+=pts[i*3+1]; mB+=pts[i*3+2]; }
+  mL/=n; mA/=n; mB/=n;
+  let bi=0,bv=-1;
+  for(let i=0;i<n;i++){
+    const dL=pts[i*3]-mL, da=pts[i*3+1]-mA, db=pts[i*3+2]-mB;
+    const d=dL*dL+da*da+db*db;
+    if(d>bv){bv=d;bi=i;}
+  }
+  centers[0]=pts[bi*3]; centers[1]=pts[bi*3+1]; centers[2]=pts[bi*3+2];
+  dmin.fill(Infinity);
+  for(let c=1;c<k;c++){
+    const cl=centers[(c-1)*3], ca=centers[(c-1)*3+1], cb=centers[(c-1)*3+2];
+    let far=0,fd=-1;
+    for(let i=0;i<n;i++){
+      const dL=pts[i*3]-cl, da=pts[i*3+1]-ca, db=pts[i*3+2]-cb;
+      const d=dL*dL+da*da+db*db;
+      if(d<dmin[i]) dmin[i]=d;
+      if(dmin[i]>fd){ fd=dmin[i]; far=i; }
+    }
+    centers[c*3]=pts[far*3]; centers[c*3+1]=pts[far*3+1]; centers[c*3+2]=pts[far*3+2];
+  }
+
+  // Lloyd iterations
+  const sums=new Float64Array(k*3);
+  const cnt=new Int32Array(k);
+  for(let it=0;it<iters;it++){
+    let changed=0, maxD=-1, maxI=0;
+    for(let i=0;i<n;i++){
+      const L=pts[i*3], A=pts[i*3+1], B=pts[i*3+2];
+      let bb=0,bd=Infinity;
+      for(let c=0;c<k;c++){
+        const dL=L-centers[c*3], da=A-centers[c*3+1], db=B-centers[c*3+2];
+        const d=dL*dL+da*da+db*db;
+        if(d<bd){bd=d;bb=c;}
+      }
+      if(labels[i]!==bb){ labels[i]=bb; changed++; }
+      if(bd>maxD){maxD=bd;maxI=i;}
+    }
+    if(!changed && it>0) break;
+    sums.fill(0); cnt.fill(0);
+    for(let i=0;i<n;i++){
+      const c=labels[i], s=c*3;
+      sums[s]+=pts[i*3]; sums[s+1]+=pts[i*3+1]; sums[s+2]+=pts[i*3+2]; cnt[c]++;
+    }
+    for(let c=0;c<k;c++){
+      if(cnt[c]>0){
+        centers[c*3]=sums[c*3]/cnt[c]; centers[c*3+1]=sums[c*3+1]/cnt[c]; centers[c*3+2]=sums[c*3+2]/cnt[c];
+      } else {
+        centers[c*3]=pts[maxI*3]; centers[c*3+1]=pts[maxI*3+1]; centers[c*3+2]=pts[maxI*3+2];
+        changed++;
+      }
+    }
+  }
+  // final assignment with final centers
+  for(let i=0;i<n;i++){
+    const L=pts[i*3], A=pts[i*3+1], B=pts[i*3+2];
+    let bb=0,bd=Infinity;
+    for(let c=0;c<k;c++){
+      const dL=L-centers[c*3], da=A-centers[c*3+1], db=B-centers[c*3+2];
+      const d=dL*dL+da*da+db*db;
+      if(d<bd){bd=d;bb=c;}
+    }
+    labels[i]=bb;
+  }
+  return {centers, labels};
+}
+
+/* ---------- automatic palette size (knee of the k-means SSE curve) ---------- */
+function pickAutoColors(pts, maxK){
+  const n=pts.length/3;
+  if(n<=1) return 1;
+  const cap=Math.max(2, Math.min(Math.round(maxK||48), 48, n, SYMBOLS.length));
+  // deterministic subsample keeps the search fast on big charts
+  let sub=pts, m=n;
+  if(n>1200){
+    m=1200; sub=new Float32Array(m*3);
+    const stride=n/m;
+    for(let i=0;i<m;i++){ const j=Math.floor(i*stride); sub[i*3]=pts[j*3]; sub[i*3+1]=pts[j*3+1]; sub[i*3+2]=pts[j*3+2]; }
+  }
+  // flat image -> one color
+  let mL=0,mA=0,mB=0;
+  for(let i=0;i<m;i++){ mL+=sub[i*3]; mA+=sub[i*3+1]; mB+=sub[i*3+2]; }
+  mL/=m; mA/=m; mB/=m;
+  let sst=0;
+  for(let i=0;i<m;i++){ const dL=sub[i*3]-mL, da=sub[i*3+1]-mA, db=sub[i*3+2]-mB; sst+=dL*dL+da*da+db*db; }
+  if(sst<=1e-10) return 1;
+  // within-cluster error for k = 2..cap
+  const ks=[], sse=[];
+  for(let k=2;k<=cap;k++){
+    const res=kmeans(sub, k, 8);
+    let e=0;
+    for(let i=0;i<m;i++){
+      const c=res.labels[i]*3;
+      const dL=sub[i*3]-res.centers[c], da=sub[i*3+1]-res.centers[c+1], db=sub[i*3+2]-res.centers[c+2];
+      e+=dL*dL+da*da+db*db;
+    }
+    ks.push(k); sse.push(e);
+  }
+  // knee = point farthest from the chord joining the curve's endpoints (normalized axes)
+  const sMax=sse[0], sMin=sse[sse.length-1];
+  const span=sMax-sMin;
+  if(span<=1e-12) return ks[0];
+  const k0=ks[0], k1=ks[ks.length-1];
+  let best=ks[0], bestD=-1;
+  for(let i=1;i<ks.length-1;i++){
+    const x=(ks[i]-k0)/(k1-k0);
+    const y=(sse[i]-sMin)/span;
+    const d=(1-x)-y;            // chord is the line from (0,1) to (1,0)
+    if(d>bestD){ bestD=d; best=ks[i]; }
+  }
+  return best;
+}
+
+/* ---------- DMC color list parsing ---------- */
+function normalizeDmc(code, name, hex){
+  if(code===undefined||code===null||hex===undefined||hex===null) return null;
+  let c=String(code).trim().toUpperCase().replace(/^DMC[\s\-_]*/,'');
+  const m=String(hex).trim().toLowerCase().match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/);
+  if(!m) return null;
+  let h=m[1];
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if(!/^([A-Z]{0,3}\d{1,4}[A-Z]?|[A-Z]{2,12})$/.test(c)) return null;
+  return {code:c, name:String(name||'').trim(), hex:'#'+h};
+}
+function parseDmcLine(line){
+  const l=String(line).trim();
+  if(!l || /^(\/\/|;)/.test(l)) return null;
+  let hexTok=null, hexStart=-1, hexLen=0;
+  let m=l.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-fA-F])/);
+  if(m){ hexTok=m[1]; hexStart=m.index; hexLen=m[0].length; }
+  else {
+    const bare=l.match(/(?:^|[\s,;\t"'|])([0-9a-fA-F]{6})(?=$|[\s,;\t"'|])/);
+    if(bare){ hexTok=bare[1]; hexStart=bare.index+bare[0].indexOf(bare[1]); hexLen=bare[1].length; }
+  }
+  if(!hexTok) return null;
+  const rest=(l.slice(0,hexStart)+' '+l.slice(hexStart+hexLen)).trim();
+  const clean=s=>s.trim().replace(/^["']+|["']+$/g,'');
+  let parts=rest.split(/[,;|\t]+|\s{2,}/).map(clean).filter(Boolean);
+  if(parts.length===1){
+    const ws=rest.split(/\s+/).map(clean).filter(Boolean);
+    if(ws.length>1) parts=ws;
+  }
+  if(!parts.length) return null;
+  // drop header words (e.g. "Code, Name, Hex")
+  const hdr=/^(code|dmc|name|color|colour|hex|symbol|id|no\.?|number)$/i;
+  const filtered=parts.filter(p=>!hdr.test(p));
+  const tokens=filtered.length ? filtered : parts;
+  // drop plain-number tokens (e.g. RGB / CMYK columns such as 250, 250, 255, 2, 2, 0, 0 or 78.5) and a stray "DMC" prefix
+  const isNumTok=s=>/^[+-]?\d+(?:\.\d+)?%?$/.test(s);
+  const nameFrom=(arr, idx)=>arr.filter((p,i)=>i!==idx && !isNumTok(p) && !/^dmc$/i.test(p)).join(' ');
+  // the code sits at the front of the line (after an optional "DMC" prefix): "310 …", "B5200 …", "BLANC …", "DMC 3843 …"
+  const codeRe=/^[A-Za-z]{0,2}\d{1,4}[A-Za-z]?$/;
+  const start=/^dmc$/i.test(tokens[0]) ? 1 : 0;
+  const first=tokens[start]||'';
+  const codeIdx=(codeRe.test(first) || /^[A-Za-z]{2,12}$/.test(first)) ? start : 0;
+  const code=tokens[codeIdx];
+  const name=nameFrom(tokens, codeIdx);
+  return normalizeDmc(code, name, '#'+hexTok);
+}
+function parseDmcList(text){
+  if(!text) return [];
+  const trimmed=String(text).trim();
+  if(!trimmed) return [];
+  let items=null;
+  if(trimmed[0]==='['||trimmed[0]==='{'){
+    try{
+      const j=JSON.parse(trimmed);
+      const arr=Array.isArray(j) ? j : (Array.isArray(j.colors) ? j.colors : (Array.isArray(j.palette) ? j.palette : (Array.isArray(j.dmc) ? j.dmc : null)));
+      if(arr){
+        items=[];
+        for(const o of arr){
+          if(typeof o==='string'){ const e=parseDmcLine(o); if(e) items.push(e); continue; }
+          if(!o||typeof o!=='object') continue;
+          const code=o.code!==undefined?o.code:(o.dmc!==undefined?o.dmc:(o.DMC!==undefined?o.DMC:(o.id!==undefined?o.id:(o.Code!==undefined?o.Code:(o.ID!==undefined?o.ID:(o.number!==undefined?o.number:(o.Number!==undefined?o.Number:o.num)))))));
+          const hex=o.hex!==undefined?o.hex:(o.color!==undefined?o.color:(o.colour!==undefined?o.colour:(o.Hex!==undefined?o.Hex:(o.value!==undefined?o.value:o.rgb))));
+          const name=o.name!==undefined?o.name:(o.Name!==undefined?o.Name:(o.label!==undefined?o.label:''));
+          const e=normalizeDmc(code, name, Array.isArray(hex)?rgbToHex(hex):hex);
+          if(e) items.push(e);
+        }
+      }
+    }catch(e){ items=null; }
+  }
+  if(!items){
+    items=[];
+    for(const line of trimmed.split(/\r?\n/)){
+      const e=parseDmcLine(line);
+      if(e) items.push(e);
+    }
+  }
+  // dedupe by code, keep first
+  const seen=new Set(), out=[];
+  for(const e of items){ if(seen.has(e.code)) continue; seen.add(e.code); out.push(e); }
+  return out;
+}
+function prepareDmc(list){
+  const out=[], seen=new Set();
+  for(const e of (list||[])){
+    const n=normalizeDmc(e&&e.code, e&&e.name, e&&e.hex);
+    if(!n || seen.has(n.code)) continue;
+    seen.add(n.code);
+    const rgb=[parseInt(n.hex.slice(1,3),16),parseInt(n.hex.slice(3,5),16),parseInt(n.hex.slice(5,7),16)];
+    out.push({code:n.code, name:n.name, hex:n.hex, rgb, lab:rgb2oklab(rgb[0],rgb[1],rgb[2])});
+  }
+  return out;
+}
+
+/* ---------- picture -> symbol chart ---------- */
+function buildLevel(imgData, cols, k, dmc){
+  const W=imgData.width, H=imgData.height, data=imgData.data;
+  cols=Math.max(4,Math.min(160,Math.round(cols)));
+  let rows=Math.max(4, Math.round(cols*H/W));
+  const CAP=15000;
+  while(cols*rows>CAP && rows>4) rows--;
+  const n=cols*rows;
+
+  // box-average each cell
+  const samples=new Float32Array(n*3);
+  for(let cy=0;cy<rows;cy++){
+    const y0=Math.floor(cy*H/rows), y1=Math.max(y0+1, Math.floor((cy+1)*H/rows));
+    for(let cx=0;cx<cols;cx++){
+      const x0=Math.floor(cx*W/cols), x1=Math.max(x0+1, Math.floor((cx+1)*W/cols));
+      let r=0,g=0,b=0,cnt=0;
+      for(let y=y0;y<y1;y++){
+        let o=(y*W+x0)*4;
+        for(let x=x0;x<x1;x++,o+=4){ r+=data[o]; g+=data[o+1]; b+=data[o+2]; cnt++; }
+      }
+      const si=(cy*cols+cx)*3;
+      samples[si]=r/cnt; samples[si+1]=g/cnt; samples[si+2]=b/cnt;
+    }
+  }
+
+  // to OKLab
+  const pts=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const lab=rgb2oklab(samples[i*3],samples[i*3+1],samples[i*3+2]);
+    pts[i*3]=lab[0]; pts[i*3+1]=lab[1]; pts[i*3+2]=lab[2];
+  }
+
+  const autoColors=(k==='auto' || k===null || k===undefined || Number.isNaN(Number(k)));
+  const kReq=autoColors ? pickAutoColors(pts, 48) : Math.max(1, Math.round(Number(k)));
+  const kk=Math.max(1, Math.min(kReq, n, SYMBOLS.length));
+  const paletteSize=Math.min(kk, Array.isArray(dmc)&&dmc.length ? dmc.length : kk);
+  const res=kmeans(pts, paletteSize);
+  let palette, grid;
+
+  if(Array.isArray(dmc) && dmc.length){
+    // snap each k-means center to its nearest real DMC color, then assign every cell to the nearest chosen DMC color
+    const cand=[];
+    for(let c=0;c<paletteSize;c++){
+      const L=res.centers[c*3], A=res.centers[c*3+1], B=res.centers[c*3+2];
+      let bi=0,bd=Infinity;
+      for(let d=0;d<dmc.length;d++){
+        const lab=dmc[d].lab;
+        const dL=L-lab[0], da=A-lab[1], db=B-lab[2];
+        const dd=dL*dL+da*da+db*db;
+        if(dd<bd){bd=dd;bi=d;}
+      }
+      if(cand.indexOf(bi)<0) cand.push(bi);
+    }
+    const kc=cand.length;
+    const labels=new Int32Array(n), counts=new Int32Array(kc);
+    for(let i=0;i<n;i++){
+      const L=pts[i*3], A=pts[i*3+1], B=pts[i*3+2];
+      let bb=0,bd=Infinity;
+      for(let j=0;j<kc;j++){
+        const lab=dmc[cand[j]].lab;
+        const dL=L-lab[0], da=A-lab[1], db=B-lab[2];
+        const dd=dL*dL+da*da+db*db;
+        if(dd<bd){bd=dd;bb=j;}
+      }
+      labels[i]=bb; counts[bb]++;
+    }
+    const entries=[];
+    for(let j=0;j<kc;j++){
+      if(counts[j]===0) continue;
+      const d=dmc[cand[j]];
+      entries.push({rgb:d.rgb, count:counts[j], old:j, code:d.code, name:d.name||''});
+    }
+    entries.sort((a,b)=>b.count-a.count);
+    const oldToNew=new Int32Array(kc).fill(-1);
+    palette=entries.map((e,i)=>{
+      oldToNew[e.old]=i;
+      return {symbol:SYMBOLS[i], hex:rgbToHex(e.rgb), count:e.count, rgb:e.rgb, textColor:textColorFor(e.rgb), dmc:e.code, name:e.name};
+    });
+    grid=new Int32Array(n);
+    for(let i=0;i<n;i++) grid[i]=oldToNew[labels[i]];
+    return {width:cols, height:rows, palette, grid, total:n, dmcMatched:true, autoColors, kTarget:kk};
+  }
+
+  const counts=new Int32Array(paletteSize);
+  for(let i=0;i<n;i++) counts[res.labels[i]]++;
+
+  // palette entries (skip empty clusters), sorted by usage desc
+  const entries=[];
+  for(let c=0;c<paletteSize;c++){
+    if(counts[c]===0) continue;
+    const rgb=oklab2rgb(res.centers[c*3],res.centers[c*3+1],res.centers[c*3+2]).map(j=>Math.round(clamp(j,0,255)));
+    entries.push({rgb, count:counts[c], old:c});
+  }
+  entries.sort((a,b)=>b.count-a.count);
+  const oldToNew=new Int32Array(paletteSize).fill(-1);
+  palette=entries.map((e,i)=>{
+    oldToNew[e.old]=i;
+    return {symbol:SYMBOLS[i], hex:rgbToHex(e.rgb), count:e.count, rgb:e.rgb, textColor:textColorFor(e.rgb)};
+  });
+  grid=new Int32Array(n);
+  for(let i=0;i<n;i++) grid[i]=oldToNew[res.labels[i]];
+
+  return {width:cols, height:rows, palette, grid, total:n, autoColors, kTarget:kk};
+}
+/* ---------- save / resume: compact serialization of a chart + progress ---------- */
+const SAVE_VERSION=1;
+function packSave(level, placed, info){
+  info=info||{};
+  if(!level || !placed) return null;
+  const pal=level.palette, grid=level.grid, w=level.width, h=level.height, n=w*h;
+  if(!pal.length || !grid || grid.length!==n || placed.length!==n) return null;
+  let gs='', ps='';
+  for(let i=0;i<n;i++) gs+=pal[grid[i]].symbol;
+  for(let i=0;i<n;i++) ps+=placed[i]?'1':'0';
+  const out={
+    v:SAVE_VERSION, w, h, total:n,
+    dmcMatched:!!level.dmcMatched, autoColors:level.autoColors!==false, kTarget:level.kTarget||pal.length,
+    palette:pal.map(p=>{ const o={symbol:p.symbol, hex:p.hex, count:p.count}; if(p.dmc){ o.dmc=p.dmc; o.name=p.name||''; } return o; }),
+    grid:gs, placed:ps,
+  };
+  if(info.name) out.name=String(info.name);
+  if(info.active!==undefined && info.active!==null) out.active=info.active|0;
+  if(Array.isArray(info.undo) && info.undo.length){
+    // one undo step = one stroke (array of cell indices); keep the most recent ~2000 cells
+    const strokes=[]; let cells=0;
+    for(let i=info.undo.length-1;i>=0;i--){
+      const s=info.undo[i];
+      const arr=Array.isArray(s) ? s : [s];
+      if(!arr.length) continue;
+      strokes.unshift(arr.slice());
+      cells+=arr.length;
+      if(cells>=2000) break;
+    }
+    if(strokes.length) out.undo=strokes;
+  }
+  if(info.elapsed>0) out.elapsed=Math.round(info.elapsed*10)/10;
+  return out;
+}
+function unpackSave(sv){
+  if(!sv || typeof sv!=='object' || sv.v!==SAVE_VERSION) return null;
+  const w=sv.w|0, h=sv.h|0, n=w*h;
+  if(w<4 || h<4 || n>25000) return null;
+  if(typeof sv.grid!=='string' || sv.grid.length!==n) return null;
+  if(!Array.isArray(sv.palette) || !sv.palette.length || sv.palette.length>SYMBOLS.length) return null;
+  const symIdx={}, palette=[];
+  for(let i=0;i<sv.palette.length;i++){
+    const p=sv.palette[i];
+    if(!p || typeof p.symbol!=='string' || p.symbol.length!==1 || symIdx[p.symbol]!==undefined) return null;
+    if(typeof p.hex!=='string' || !/^#[0-9a-fA-F]{6}$/.test(p.hex)) return null;
+    symIdx[p.symbol]=i;
+    const rgb=[parseInt(p.hex.slice(1,3),16),parseInt(p.hex.slice(3,5),16),parseInt(p.hex.slice(5,7),16)];
+    const e={symbol:p.symbol, hex:p.hex.toLowerCase(), count:0, rgb, textColor:textColorFor(rgb)};
+    if(p.dmc){ e.dmc=String(p.dmc); e.name=String(p.name||''); }
+    palette.push(e);
+  }
+  const grid=new Int32Array(n), counts=new Array(palette.length).fill(0);
+  for(let i=0;i<n;i++){ const k=symIdx[sv.grid[i]]; if(k===undefined) return null; grid[i]=k; counts[k]++; }
+  for(let i=0;i<palette.length;i++) palette[i].count=counts[i];
+  const placed=new Uint8Array(n);
+  let placedCount=0;
+  const ps=(typeof sv.placed==='string' && sv.placed.length===n) ? sv.placed : '';
+  for(let i=0;i<n;i++){ if(ps[i]==='1'){ placed[i]=1; placedCount++; } }
+  const level={width:w, height:h, palette, grid, total:n, autoColors:sv.autoColors!==false, kTarget:sv.kTarget||palette.length};
+  if(sv.dmcMatched) level.dmcMatched=true;
+  const undo=[];
+  if(Array.isArray(sv.undo)){
+    for(let j=0;j<sv.undo.length;j++){
+      const s=sv.undo[j];
+      const arr=Array.isArray(s) ? s : [s];   // legacy saves stored a flat list of cell indices
+      const stroke=[];
+      for(let k=0;k<arr.length;k++){
+        const i=arr[k];
+        if(Number.isInteger(i) && i>=0 && i<n && placed[i]) stroke.push(i);
+      }
+      if(stroke.length) undo.push(stroke);
+    }
+  }
+  let active=sv.active|0;
+  if(active<0 || active>=palette.length) active=0;
+  return {level, placed, placedCount, active, undo, elapsed:Math.max(0, Number(sv.elapsed)||0), name:(typeof sv.name==='string' && sv.name) ? sv.name : 'picture'};
+}
+
+/* gem lighting: Off / Glow / Sparkle, plus a stable per-cell 0..1 hash that drives each gem's twinkle */
+function lightingLevel(v){ return (v==='off'||v==='glow'||v==='sparkle') ? v : 'sparkle'; }
+function cellSparkHash(i){
+  let h=(i+1)|0;
+  h=Math.imul(h ^ (h>>>16), 0x45d9f3b);
+  h=Math.imul(h ^ (h>>>16), 0x45d9f3b);
+  h^=h>>>16;
+  return (h>>>0)/4294967296;
+}
+
+// ====== END PURE ======
+
+/* ================= UI ================= */
+const $=id=>document.getElementById(id);
+const view=$('view'), fx=$('fx'), stage=$('stage');
+const setupPanel=$('setupPanel'), playPanel=$('playPanel');
+const playProgress=$('playProgress'), progFill=$('progFill'), progText=$('progText');
+const tabSetup=$('tabSetup'), tabPlay=$('tabPlay'), soundBtn=$('soundBtn');
+const fileInput=$('fileInput'), dropzone=$('dropzone'), dzText=$('dzText'), sampleBtn=$('sampleBtn');
+const colsRange=$('colsRange'), colsVal=$('colsVal'), colorsRange=$('colorsRange'), colorsVal=$('colorsVal'), colorsAutoBtn=$('colorsAutoBtn');
+const paletteChips=$('paletteChips'), chartStats=$('chartStats');
+const playBtn=$('playBtn'), pngBtn=$('pngBtn'), jsonBtn=$('jsonBtn');
+const paletteList=$('paletteList'), undoBtn=$('undoBtn'), redoBtn=$('redoBtn'), panBtn=$('panBtn'), previewBtn=$('previewBtn'), fitBtn=$('fitBtn'), backBtn=$('backBtn'), restartBtn=$('restartBtn'), nextBtn=$('nextBtn');
+const placeSelect=$('placeSelect'), hintsSelect=$('hintsSelect');
+const toastEl=$('toast'), winOverlay=$('winOverlay'), winStats=$('winStats'), winAgain=$('winAgain'), winSave=$('winSave'), winNew=$('winNew'), emptyHint=$('emptyHint');
+const progPill=$('progPill'), resumeBar=$('resumeBar'), resumeSub=$('resumeSub'), resumeGo=$('resumeGo'), resumeDrop=$('resumeDrop');
+const drillSelect=$('drillSelect'), lightSelect=$('lightSelect');
+const dmcUse=$('dmcUse'), dmcStatus=$('dmcStatus'), dmcImportBtn=$('dmcImportBtn'), dmcEditor=$('dmcEditor'), dmcText=$('dmcText'), dmcFileBtn=$('dmcFileBtn'), dmcFileInput=$('dmcFileInput'), dmcSaveBtn=$('dmcSaveBtn'), dmcCancelBtn=$('dmcCancelBtn'), dmcClearBtn=$('dmcClearBtn'), dmcBuiltinBtn=$('dmcBuiltinBtn'), dmcErr=$('dmcErr');
+const menuBtn=$('menuBtn'), drawerBackdrop=$('drawerBackdrop'), activeChip=$('activeChip'), acSwatch=$('acSwatch'), acLeft=$('acLeft'), quickPlay=$('quickPlay');
+
+/* ---------- mobile bottom-sheet drawer: ☰ in the header opens the panel instead of it sitting under the art ---------- */
+const MOBILE_MQ='(max-width:700px), (max-width:1000px) and (orientation:portrait)';
+const mobileMq = (typeof window.matchMedia==='function') ? window.matchMedia(MOBILE_MQ) : {matches:false};
+let drawerOpen=false;
+function isMobile(){ return !!mobileMq.matches; }
+function setDrawer(open){
+  const want = !!open && isMobile();
+  if(want===drawerOpen) return;
+  drawerOpen = want;
+  document.body.classList.toggle('drawer-open', drawerOpen);   // CSS slides the sheet + fades the backdrop
+  menuBtn.setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
+  menuBtn.setAttribute('aria-label', drawerOpen ? 'Close settings, colors and tools' : 'Open settings, colors and tools');
+}
+function openDrawer(){ setDrawer(true); }
+function closeDrawer(){ setDrawer(false); }
+menuBtn.addEventListener('click', ()=> setDrawer(!drawerOpen));
+drawerBackdrop.addEventListener('click', closeDrawer);
+activeChip.addEventListener('click', openDrawer);
+if(mobileMq.addEventListener) mobileMq.addEventListener('change', ()=>{ if(!isMobile()) setDrawer(false); });
+
+let viewCtx=view.getContext('2d'), fxCtx=fx.getContext('2d');
+let dpr=1;
+
+const state={
+  mode:'setup',
+  imgData:null, imgName:'',
+  cols:48, colors:12,
+  level:null,
+  dmc:[], useDmc:false,
+  autoColors:true,
+  placeMode:'drag',
+  drillShape:'rounded',   // 'rounded' = circular round drills, 'square' = square drills that fill each cell
+  lighting:'sparkle',     // 'off' = flat gems, 'glow' = sweeping light sheen, 'sparkle' = sheen + twinkling star glints
+  hints:true,             // pulse the unfinished squares of the selected color
+};
+const AUTO_KEY='diamondArtStudio.autoColors';
+const PLACE_KEY='diamondArtStudio.placeMode';
+const DRILL_KEY='diamondArtStudio.drillShape';
+const LIGHT_KEY='diamondArtStudio.lighting';
+const HINTS_KEY='diamondArtStudio.hints';
+let previewCache=null;
+
+/* ---------- small helpers ---------- */
+function rr(g,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  g.beginPath();
+  g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r);
+  g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r);
+  g.arcTo(x,y,x+w,y,r);
+  g.closePath();
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtTime(sec){ sec=Math.max(0,Math.round(sec)); const m=Math.floor(sec/60), ss=sec%60; return m+':'+String(ss).padStart(2,'0'); }
+
+let toastTimer=0;
+function toast(msg){
+  toastEl.textContent=msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.classList.remove('show'), 1900);
+}
+function downloadBlob(blob, name){
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+
+/* ---------- sound (WebAudio synth, no assets) ---------- */
+const SOUND_KEY='diamondArtStudio.sound';
+let actx=null, soundOn=true;
+function ac(){
+  if(!actx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return null;
+    actx=new AC();
+  }
+  if(actx.state==='suspended') actx.resume();
+  return actx;
+}
+function tone(freq, o){
+  o=o||{};
+  if(!soundOn) return;
+  const a=ac(); if(!a) return;
+  const t=a.currentTime+(o.when||0);
+  const type=o.type||'triangle', peak=o.peak||0.15, attack=o.attack||0.008, decay=o.decay||0.15;
+  const osc=a.createOscillator(), g=a.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,t);
+  if(o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20,freq*o.slide), t+decay*0.8);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+decay);
+  osc.connect(g); g.connect(a.destination);
+  osc.start(t); osc.stop(t+decay+0.05);
+}
+const PENTA=[0,2,4,7,9];
+function popSound(colorIdx){
+  if(!soundOn) return;
+  const i=colorIdx%5, oct=Math.floor((colorIdx/5)%2);
+  const midi=60+PENTA[i]+12*oct;
+  const f=440*Math.pow(2,(midi-69)/12);
+  tone(f*(0.97+Math.random()*0.06), {type:'triangle', peak:0.16, attack:0.006, decay:0.15, slide:0.90});
+  tone(f*2, {type:'sine', peak:0.045, attack:0.004, decay:0.08});
+}
+function thudSound(){ tone(140, {type:'sine', peak:0.1, decay:0.09, slide:0.8}); }
+function blipSound(){ tone(880, {type:'sine', peak:0.045, decay:0.05}); }
+function undoBlipSound(){ tone(440, {type:'sine', peak:0.08, decay:0.08, slide:0.8}); }
+function sparkleSound(){
+  tone(1568, {type:'sine', peak:0.07, decay:0.25});
+  tone(2093, {type:'sine', peak:0.06, decay:0.3, when:0.07});
+}
+function chimeSound(){
+  const notes=[72,76,79,84,91];
+  notes.forEach((m,i)=>{
+    tone(440*Math.pow(2,(m-69)/12), {type:'triangle', peak:0.15, attack:0.015, decay:0.7, when:i*0.09});
+  });
+  tone(261.63, {type:'sine', peak:0.1, attack:0.03, decay:1.3, when:0.45});
+  tone(392, {type:'sine', peak:0.07, attack:0.03, decay:1.1, when:0.45});
+}
+
+/* ---------- chart & gem rendering ---------- */
+function renderBase(level, cellPx){
+  const cs=Math.max(6, Math.round(cellPx));
+  const W=level.width, H=level.height;
+  const c=document.createElement('canvas');
+  c.width=W*cs; c.height=H*cs;
+  const g=c.getContext('2d');
+  const pal=level.palette, grid=level.grid;
+  g.fillStyle='#f6f1e7'; g.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<H;y++){
+    const rowBase=y*W;
+    for(let x=0;x<W;x++){
+      g.fillStyle=pal[grid[rowBase+x]].hex;
+      g.fillRect(x*cs, y*cs, cs, cs);
+    }
+  }
+  const showSym=cs>=10;
+  if(showSym){
+    g.font=`700 ${Math.max(6,Math.round(cs*0.52))}px ui-sans-serif, system-ui, "Segoe UI", sans-serif`;
+    g.textAlign='center'; g.textBaseline='middle';
+    for(let y=0;y<H;y++){
+      const rowBase=y*W;
+      for(let x=0;x<W;x++){
+        const p=pal[grid[rowBase+x]];
+        g.fillStyle=p.textColor;
+        g.fillText(p.symbol, x*cs+cs/2, y*cs+cs/2+cs*0.03);
+      }
+    }
+  }
+  g.strokeStyle='rgba(0,0,0,0.10)';
+  g.lineWidth=Math.max(1, cs*0.04);
+  g.beginPath();
+  for(let x=0;x<=W;x++){ const sx=Math.round(x*cs)+0.5; g.moveTo(sx,0); g.lineTo(sx,c.height); }
+  for(let y=0;y<=H;y++){ const sy=Math.round(y*cs)+0.5; g.moveTo(0,sy); g.lineTo(c.width,sy); }
+  g.stroke();
+  return c;
+}
+
+function drawGemVector(g, x, y, cs, rgb, shape){
+  const square = shape==='square';
+  const cx=x+cs*0.5, cy=y+cs*0.5;
+  if(square){
+    // square drill: fills the square cell edge to edge, with a raised table facet — like real square diamond art
+    const pad=cs*0.04, w=cs-2*pad, r=cs*0.07;
+    const lg=g.createLinearGradient(x+pad, y+pad, x+pad+w, y+pad+w);
+    lg.addColorStop(0, cssRGB(mixC(rgb,[255,255,255],0.62)));
+    lg.addColorStop(0.40, cssRGB(mixC(rgb,[255,255,255],0.12)));
+    lg.addColorStop(0.56, cssRGB(rgb));
+    lg.addColorStop(1, cssRGB(mixC(rgb,[0,0,0],0.40)));
+    rr(g, x+pad, y+pad, w, w, r);
+    g.fillStyle=lg; g.fill();
+    if(cs>=12){
+      const t=cs*0.21, tw=cs-2*t;
+      const lg2=g.createLinearGradient(x+t, y+t, x+t+tw, y+t+tw);
+      lg2.addColorStop(0, cssRGB(mixC(rgb,[255,255,255],0.40)));
+      lg2.addColorStop(0.48, cssRGB(mixC(rgb,[255,255,255],0.06)));
+      lg2.addColorStop(0.52, cssRGB(mixC(rgb,[0,0,0],0.05)));
+      lg2.addColorStop(1, cssRGB(mixC(rgb,[0,0,0],0.26)));
+      rr(g, x+t, y+t, tw, tw, cs*0.04);
+      g.fillStyle=lg2; g.fill();
+      g.strokeStyle='rgba(255,255,255,0.30)'; g.lineWidth=Math.max(1, cs*0.026); g.stroke();
+    }
+    rr(g, x+pad, y+pad, w, w, r);
+    g.strokeStyle='rgba(255,255,255,0.42)'; g.lineWidth=Math.max(1, cs*0.035); g.stroke();
+    g.beginPath(); g.arc(x+cs*0.29, y+cs*0.25, cs*0.055, 0, Math.PI*2);
+    g.fillStyle='rgba(255,255,255,0.92)'; g.fill();
+    g.beginPath(); g.arc(x+cs*0.75, y+cs*0.76, cs*0.028, 0, Math.PI*2);
+    g.fillStyle='rgba(255,255,255,0.32)'; g.fill();
+  } else {
+    // round drill: a circle sitting in the square cell, with an inner table — like real round diamond art
+    const rad=cs*0.445;
+    const lg=g.createLinearGradient(cx-rad, cy-rad, cx+rad, cy+rad);
+    lg.addColorStop(0, cssRGB(mixC(rgb,[255,255,255],0.62)));
+    lg.addColorStop(0.42, cssRGB(mixC(rgb,[255,255,255],0.10)));
+    lg.addColorStop(0.58, cssRGB(rgb));
+    lg.addColorStop(1, cssRGB(mixC(rgb,[0,0,0],0.38)));
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI*2); g.fillStyle=lg; g.fill();
+    if(cs>=12){
+      const ir=rad*0.60;
+      const lg2=g.createLinearGradient(cx-ir, cy-ir, cx+ir, cy+ir);
+      lg2.addColorStop(0, cssRGB(mixC(rgb,[255,255,255],0.40)));
+      lg2.addColorStop(0.48, cssRGB(mixC(rgb,[255,255,255],0.05)));
+      lg2.addColorStop(0.52, cssRGB(mixC(rgb,[0,0,0],0.05)));
+      lg2.addColorStop(1, cssRGB(mixC(rgb,[0,0,0],0.26)));
+      g.beginPath(); g.arc(cx, cy, ir, 0, Math.PI*2); g.fillStyle=lg2; g.fill();
+      g.strokeStyle='rgba(255,255,255,0.28)'; g.lineWidth=Math.max(1, cs*0.024); g.stroke();
+    }
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI*2);
+    g.strokeStyle='rgba(255,255,255,0.40)'; g.lineWidth=Math.max(1, cs*0.035); g.stroke();
+    g.beginPath(); g.arc(cx-rad*0.34, cy-rad*0.40, cs*0.06, 0, Math.PI*2);
+    g.fillStyle='rgba(255,255,255,0.92)'; g.fill();
+    g.beginPath(); g.arc(cx+rad*0.46, cy+rad*0.46, cs*0.028, 0, Math.PI*2);
+    g.fillStyle='rgba(255,255,255,0.32)'; g.fill();
+  }
+}
+function makeGem(rgb, cs, shape){
+  const c=document.createElement('canvas'); c.width=cs; c.height=cs;
+  drawGemVector(c.getContext('2d'), 0, 0, cs, rgb, shape);
+  return c;
+}
+
+/* ---------- gem lighting: a sheen of light + twinkling diamond glints over placed drills ---------- */
+function makeGemMask(cs, shape){
+  // solid white silhouette of one drill — laid over placed gems (scaled by alpha) to fake a sheen of light
+  const c=document.createElement('canvas'); c.width=cs; c.height=cs;
+  const g=c.getContext('2d');
+  g.fillStyle='#fff';
+  if(shape==='square'){ const pad=cs*0.04; rr(g, pad, pad, cs-2*pad, cs-2*pad, cs*0.07); g.fill(); }
+  else { g.beginPath(); g.arc(cs*0.5, cs*0.5, cs*0.445, 0, Math.PI*2); g.fill(); }
+  return c;
+}
+function drawStarGlint(g, cx, cy, cs, k){
+  // four-point twinkle: soft halo, star + hot core. k = 0..1 brightness of this twinkle
+  const R=Math.min(cs, cs*(0.25+0.46*k));
+  const w=R*0.15;
+  g.beginPath(); g.arc(cx, cy, R*0.9, 0, Math.PI*2);
+  g.fillStyle='rgba(255,248,220,'+(0.09*k*k).toFixed(3)+')'; g.fill();
+  g.beginPath();
+  g.moveTo(cx, cy-R); g.lineTo(cx+w, cy-w); g.lineTo(cx+R, cy); g.lineTo(cx+w, cy+w);
+  g.lineTo(cx, cy+R); g.lineTo(cx-w, cy+w); g.lineTo(cx-R, cy); g.lineTo(cx-w, cy-w);
+  g.closePath();
+  g.fillStyle='rgba(255,255,255,'+(0.85*Math.min(1,k*1.35)).toFixed(3)+')'; g.fill();
+  const core=Math.max(0.7, R*0.16);
+  g.beginPath(); g.arc(cx, cy, core, 0, Math.PI*2);
+  g.fillStyle='rgba(255,255,255,'+k.toFixed(3)+')'; g.fill();
+}
+function drawGemLighting(g, t, x0, x1, y0, y1, pxD, pyD, csD, cols){
+  const mode=state.lighting;
+  if(mode==='off' || !play.level) return;
+  const sparkle = mode==='sparkle';
+  const square = state.drillShape==='square';
+  const placed=play.placed, preview=play.preview;
+  const mask=play.sheenMask;
+  // sheen: a soft diagonal band of light sweeping across the whole board (~6.5 s per pass)
+  const span=cols + play.level.height;
+  const band=-0.30 + ((t%6500)/6500)*1.60;
+  const bandW=0.105;
+  const now=t/1000;
+  g.save();
+  for(let y=y0;y<=y1;y++){
+    const rowBase=y*cols;
+    for(let x=x0;x<=x1;x++){
+      const idx=rowBase+x;
+      if(!(placed[idx] || preview)) continue;
+      const sx=pxD+x*csD, sy=pyD+y*csD;
+      const d=(((x+y+1)/span)-band)/bandW;
+      if(d>-1 && d<1){
+        const q=1-d*d, a=q*q*0.20;
+        if(a>0.012){
+          if(mask){ g.globalAlpha=a; g.drawImage(mask, sx, sy, csD, csD); g.globalAlpha=1; }
+          else {
+            g.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')';
+            if(square){ const pad=csD*0.04; rr(g, sx+pad, sy+pad, csD-2*pad, csD-2*pad, csD*0.07); g.fill(); }
+            else { g.beginPath(); g.arc(sx+csD*0.5, sy+csD*0.5, csD*0.445, 0, Math.PI*2); g.fill(); }
+          }
+        }
+      }
+      if(sparkle){
+        const h=cellSparkHash(idx);
+        if(h>0.62){
+          const period=2.2 + ((h*7.31)%1)*3.0;      // seconds between twinkles for this cell
+          const offs=(h*104729.71)%1;
+          const ph=((now/period + offs)%1);
+          const duty=0.18;
+          if(ph<duty){
+            const k=Math.sin((ph/duty)*Math.PI);
+            const jx=((h*31.7)%1)-0.5, jy=((h*17.3)%1)-0.5;
+            const cx=sx+csD*((square?0.32:0.36)+jx*0.22);
+            const cy=sy+csD*((square?0.30:0.34)+jy*0.22);
+            drawStarGlint(g, cx, cy, csD, k);
+          }
+        }
+      }
+    }
+  }
+  g.restore();
+}
+
+/* ---------- canvas sizing ---------- */
+function sizeViewCanvases(){
+  const w=Math.max(1, stage.clientWidth), h=Math.max(1, stage.clientHeight);
+  dpr=Math.min(window.devicePixelRatio||1, 2);
+  view.width=Math.max(1,Math.round(w*dpr)); view.height=Math.max(1,Math.round(h*dpr));
+  fx.width=view.width; fx.height=view.height;
+  viewCtx=view.getContext('2d'); fxCtx=fx.getContext('2d');
+}
+
+/* ================= SETUP MODE ================= */
+function drawSetupPreview(){
+  const g=viewCtx, W=view.width, H=view.height;
+  g.setTransform(1,0,0,1,0,0);
+  g.fillStyle='#120e18'; g.fillRect(0,0,W,H);
+  const lvl=state.level;
+  if(!lvl) return;
+  const fit=Math.max(4, Math.round(Math.min((W-48)/lvl.width, (H-48)/lvl.height)));
+  if(!previewCache || previewCache.lvl!==lvl || previewCache.cell!==fit){
+    previewCache={lvl, cell:fit, canvas:renderBase(lvl, fit)};
+  }
+  const b=previewCache.canvas;
+  const x=Math.round((W-b.width)/2), y=Math.round((H-b.height)/2);
+  rr(g, x-8, y-8, b.width+16, b.height+16, 12);
+  g.fillStyle='#1d1726'; g.fill();
+  g.strokeStyle='rgba(255,255,255,0.08)'; g.lineWidth=1; g.stroke();
+  g.imageSmoothingEnabled=true;
+  g.drawImage(b, x, y);
+}
+
+function renderChips(){
+  paletteChips.innerHTML='';
+  const lvl=state.level;
+  if(!lvl){
+    paletteChips.innerHTML='<div class="empty">No chart yet — add a picture above.</div>';
+    chartStats.textContent='';
+    return;
+  }
+  lvl.palette.forEach(p=>{
+    const el=document.createElement('div');
+    el.className='chip';
+    el.title=p.dmc ? `DMC ${p.dmc}${p.name?' — '+p.name:''} (${p.hex.toUpperCase()})` : p.hex.toUpperCase();
+    el.innerHTML=`<span class="p-swatch" style="background:${p.hex};color:${p.textColor}">${p.symbol}</span><span class="chip-count">${p.dmc?escapeHtml(p.dmc)+' · ':''}×${p.count}</span>`;
+    paletteChips.appendChild(el);
+  });
+}
+
+function updateColorsUI(){
+  colorsAutoBtn.classList.toggle('active', state.autoColors);
+  colorsAutoBtn.setAttribute('aria-pressed', state.autoColors?'true':'false');
+  colorsRange.disabled=state.autoColors;
+  if(state.autoColors){
+    colorsVal.textContent = (state.level && state.level.autoColors) ? `auto · ${state.level.palette.length}` : 'auto';
+  } else {
+    colorsVal.textContent = state.colors;
+  }
+}
+function setLevel(lvl){
+  state.level=lvl;
+  previewCache=null;
+  updateColorsUI();
+  renderChips();
+  chartStats.textContent=`${lvl.width} × ${lvl.height} cells · ${lvl.total.toLocaleString()} gems · ${lvl.palette.length} colors${lvl.dmcMatched?' · DMC matched':''}`;
+  emptyHint.classList.add('hidden');
+  tabPlay.disabled=false; playBtn.disabled=false; pngBtn.disabled=false; jsonBtn.disabled=false;
+  quickPlay.classList.toggle('hidden', !(state.mode==='setup' && !!state.level));
+  if(state.mode==='setup') drawSetupPreview();
+}
+
+function regenerate(){
+  if(!state.imgData) return;
+  clearSaved();   // a rebuilt chart invalidates any saved in-progress session
+  const kArg=state.autoColors ? 'auto' : state.colors;
+  const lvl=buildLevel(state.imgData, state.cols, kArg, state.useDmc && state.dmc.length ? state.dmc : null);
+  setLevel(lvl);
+}
+
+let regenTimer=0;
+function scheduleRegen(){
+  clearTimeout(regenTimer);
+  regenTimer=setTimeout(regenerate, 160);
+}
+
+/* ---------- image loading ---------- */
+function setSource(canvas, name){
+  const imgData=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+  state.imgData=imgData;
+  state.imgName=name||'picture';
+  dzText.innerHTML=`✓ ${escapeHtml(state.imgName)}<br><small>click to change</small>`;
+  if(state.mode==='play') setMode('setup');
+  regenerate();
+  if(isMobile()) closeDrawer();   // new picture ready -> show the full preview + Start button
+}
+
+function prepImageFromSource(src, name){
+  const sw=src.width, sh=src.height;
+  const scale=Math.min(1, 1280/Math.max(sw,sh));
+  const c=document.createElement('canvas');
+  c.width=Math.max(2,Math.round(sw*scale));
+  c.height=Math.max(2,Math.round(sh*scale));
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#ffffff'; g.fillRect(0,0,c.width,c.height);   // flatten transparency onto white
+  g.drawImage(src,0,0,c.width,c.height);
+  if(src.close && typeof src.close==='function'){ try{ src.close(); }catch(e){} }
+  setSource(c, name);
+}
+
+function loadViaImgElement(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{ URL.revokeObjectURL(url); resolve(img); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+    img.src=url;
+  });
+}
+
+async function handleFile(file){
+  if(!file){ return; }
+  if(file.type && !file.type.startsWith('image/')){ toast('Please choose an image file'); return; }
+  try{
+    let src;
+    if(typeof createImageBitmap==='function'){
+      try{ src=await createImageBitmap(file, {imageOrientation:'from-image'}); }
+      catch(e){ src=await loadViaImgElement(file); }
+    } else {
+      src=await loadViaImgElement(file);
+    }
+    prepImageFromSource(src, file.name||'picture');
+  }catch(e){
+    toast('Could not read that image');
+  }
+}
+
+function makeSampleImage(){
+  const c=document.createElement('canvas'); c.width=960; c.height=720;
+  const g=c.getContext('2d');
+  let sky=g.createLinearGradient(0,0,0,430);
+  sky.addColorStop(0,'#2c1e57');
+  sky.addColorStop(0.45,'#7a3c7d');
+  sky.addColorStop(0.75,'#e0665a');
+  sky.addColorStop(1,'#ffc36b');
+  g.fillStyle=sky; g.fillRect(0,0,960,720);
+  g.fillStyle='rgba(255,255,255,0.85)';
+  const stars=[[80,60],[180,110],[320,50],[460,90],[600,40],[760,80],[880,50],[120,170],[860,160],[700,150]];
+  for(const s of stars){ g.beginPath(); g.arc(s[0],s[1],2.6,0,Math.PI*2); g.fill(); }
+  let glow=g.createRadialGradient(620,350,40,620,350,210);
+  glow.addColorStop(0,'rgba(255,226,150,0.95)');
+  glow.addColorStop(0.45,'rgba(255,190,120,0.45)');
+  glow.addColorStop(1,'rgba(255,190,120,0)');
+  g.fillStyle=glow; g.beginPath(); g.arc(620,350,210,0,Math.PI*2); g.fill();
+  g.fillStyle='#ffe89b'; g.beginPath(); g.arc(620,350,82,0,Math.PI*2); g.fill();
+  g.fillStyle='#5b3a86';
+  g.beginPath(); g.moveTo(0,470); g.lineTo(150,300); g.lineTo(290,410); g.lineTo(450,270); g.lineTo(600,400); g.lineTo(720,330); g.lineTo(840,420); g.lineTo(960,310); g.lineTo(960,480); g.lineTo(0,480); g.closePath(); g.fill();
+  g.fillStyle='#3a2666';
+  g.beginPath(); g.moveTo(0,480); g.lineTo(180,380); g.lineTo(330,470); g.lineTo(520,360); g.lineTo(700,470); g.lineTo(860,400); g.lineTo(960,460); g.lineTo(960,500); g.lineTo(0,500); g.closePath(); g.fill();
+  let lake=g.createLinearGradient(0,480,0,720);
+  lake.addColorStop(0,'#6b3f8f'); lake.addColorStop(0.5,'#3f2a6b'); lake.addColorStop(1,'#241b4a');
+  g.fillStyle=lake; g.fillRect(0,480,960,240);
+  for(let i=0;i<7;i++){
+    const y=505+i*27, w=95-i*11, alpha=0.8-i*0.09;
+    g.fillStyle=`rgba(255,214,140,${alpha.toFixed(2)})`;
+    g.beginPath(); g.ellipse(620,y,w,7,0,0,Math.PI*2); g.fill();
+  }
+  g.fillStyle='#251b48';
+  g.beginPath(); g.ellipse(170,540,120,26,0,0,Math.PI*2); g.fill();
+  function pine(x,base,h){
+    for(let kk=0;kk<3;kk++){
+      const w=(kk+1)/3*h*0.55, y0=base-kk*h*0.26;
+      g.fillStyle='#1d1538';
+      g.beginPath(); g.moveTo(x,y0-h*0.5); g.lineTo(x-w,y0); g.lineTo(x+w,y0); g.closePath(); g.fill();
+    }
+    g.fillStyle='#171130'; g.fillRect(x-5,base-4,10,h*0.22);
+  }
+  pine(120,535,120); pine(175,540,150); pine(230,535,105);
+  g.strokeStyle='#2a1c4a'; g.lineWidth=5; g.lineCap='round';
+  function bird(x,y,s){
+    g.beginPath(); g.moveTo(x-s,y); g.quadraticCurveTo(x-s*0.4,y-s*0.7,x,y);
+    g.quadraticCurveTo(x+s*0.4,y-s*0.7,x+s,y); g.stroke();
+  }
+  bird(330,180,26); bird(390,150,20); bird(450,190,16);
+  return c;
+}
+
+function loadSample(){
+  const c=makeSampleImage();
+  if(state.mode==='play') setMode('setup');
+  setSource(c, 'sample-sunset');
+  toast('Sample loaded — tweak detail & colors to taste ✨');
+}
+
+/* ---------- exports ---------- */
+function exportPNG(){
+  const lvl=state.level; if(!lvl) return;
+  const CS=30;
+  const chart=renderBase(lvl, CS);
+  const pad=28, chipH=44, chipGap=10, sw=32;
+  const W=Math.max(chart.width+pad*2, 560);
+  const legendLabel=p=> p.dmc ? `${p.symbol}  ${p.dmc}  ×${p.count}` : `${p.symbol}  ×${p.count}`;
+  const mctx=document.createElement('canvas').getContext('2d');
+  mctx.font='700 14px ui-sans-serif, system-ui, sans-serif';
+  let maxTw=0;
+  for(const p of lvl.palette) maxTw=Math.max(maxTw, mctx.measureText(legendLabel(p)).width);
+  const chipW=Math.ceil(sw+10+maxTw+16);
+  const cols=Math.max(1, Math.floor((W-pad*2+chipGap)/(chipW+chipGap)));
+  const rows=Math.ceil(lvl.palette.length/cols);
+  const legendH=rows*chipH+(rows-1)*chipGap;
+  const headH=pad+30+16;
+  const H=headH+chart.height+20+legendH+pad;
+  const fin=document.createElement('canvas'); fin.width=W; fin.height=H;
+  const g=fin.getContext('2d');
+  g.fillStyle='#f6f1e7'; g.fillRect(0,0,W,H);
+  g.textBaseline='middle';
+  g.fillStyle='#221933'; g.font='800 23px ui-sans-serif, system-ui, sans-serif'; g.textAlign='left';
+  g.fillText('Diamond Art Chart', pad, pad+15);
+  g.fillStyle='#6f6683'; g.font='600 13px ui-sans-serif, system-ui, sans-serif'; g.textAlign='right';
+  g.fillText(`${lvl.width} × ${lvl.height} cells · ${lvl.total} gems · ${lvl.palette.length} colors${lvl.dmcMatched?' · DMC':''}`, W-pad, pad+15);
+  const cx0=Math.round((W-chart.width)/2);
+  g.drawImage(chart, cx0, headH);
+  g.strokeStyle='rgba(0,0,0,0.15)'; g.lineWidth=1;
+  g.strokeRect(cx0+0.5, headH+0.5, chart.width-1, chart.height-1);
+  const ly0=headH+chart.height+20;
+  lvl.palette.forEach((p,i)=>{
+    const lx=pad+(i%cols)*(chipW+chipGap);
+    const ly=ly0+Math.floor(i/cols)*(chipH+chipGap);
+    rr(g, lx, ly+(chipH-sw)/2, sw, sw, 8);
+    g.fillStyle=p.hex; g.fill();
+    g.strokeStyle='rgba(0,0,0,0.18)'; g.lineWidth=1; g.stroke();
+    g.fillStyle=p.textColor; g.font='800 16px ui-sans-serif, system-ui, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(p.symbol, lx+sw/2, ly+chipH/2+1);
+    g.fillStyle='#221933'; g.font='700 14px ui-sans-serif, system-ui, sans-serif'; g.textAlign='left';
+    g.fillText(legendLabel(p), lx+sw+10, ly+chipH/2+1);
+  });
+  fin.toBlob(b=>{ if(b) downloadBlob(b, 'diamond-art-chart.png'); }, 'image/png');
+}
+
+function exportJSON(){
+  const lvl=state.level; if(!lvl) return;
+  const rows=[];
+  for(let y=0;y<lvl.height;y++){
+    let s='';
+    for(let x=0;x<lvl.width;x++) s+=lvl.palette[lvl.grid[y*lvl.width+x]].symbol;
+    rows.push(s);
+  }
+  const data={
+    name: state.imgName||'picture',
+    width: lvl.width,
+    height: lvl.height,
+    total: lvl.total,
+    palette: lvl.palette.map(p=>{
+      const o={symbol:p.symbol, color:p.hex, count:p.count};
+      if(p.dmc){ o.dmc=p.dmc; if(p.name) o.name=p.name; }
+      return o;
+    }),
+    grid: rows,
+  };
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  downloadBlob(blob, 'diamond-art-chart.json');
+}
+
+function exportFinished(){
+  const lvl=play.level; if(!lvl) return;
+  const cs=clamp(Math.round(1400/Math.max(lvl.width,lvl.height)), 8, 28);
+  const c=document.createElement('canvas');
+  c.width=lvl.width*cs; c.height=lvl.height*cs;
+  const g=c.getContext('2d');
+  g.fillStyle='#120e18'; g.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<lvl.height;y++){
+    const rowBase=y*lvl.width;
+    for(let x=0;x<lvl.width;x++) drawGemVector(g, x*cs, y*cs, cs, lvl.palette[lvl.grid[rowBase+x]].rgb, state.drillShape);
+  }
+  c.toBlob(b=>{ if(b) downloadBlob(b, 'diamond-art-finished.png'); }, 'image/png');
+  toast('Saving your finished picture 💎');
+}
+
+/* ================= PLAY MODE ================= */
+const play={
+  level:null, n:0, placed:null, remaining:null, active:0,
+  placedCount:0, undo:[], redo:[], stroke:null, zoom:1, panX:0, panY:0, fitPx:10,
+  preview:false, hints:true, panTool:false, done:false, startTime:0, elapsed:0,
+  base:null, baseCell:0, gems:null, sheenMask:null, rows:[],
+  target:null, foundIdx:-1,   // 🎯 Next: the square we jumped to, so repeated presses walk through the color
+};
+
+function fitView(){
+  const lvl=play.level; if(!lvl) return;
+  const sw=stage.clientWidth, sh=stage.clientHeight;
+  play.fitPx=Math.max(2, Math.min((sw-36)/lvl.width, (sh-36)/lvl.height));
+  play.zoom=1;
+  play.panX=(sw-lvl.width*play.fitPx)/2;
+  play.panY=(sh-lvl.height*play.fitPx)/2;
+}
+function clampPan(){
+  const lvl=play.level; if(!lvl) return;
+  const vw=stage.clientWidth, vh=stage.clientHeight;
+  const w=lvl.width*play.fitPx*play.zoom, h=lvl.height*play.fitPx*play.zoom;
+  const pad=48;
+  if(w<=vw){ const c=(vw-w)/2; play.panX=clamp(play.panX, c-pad, c+pad); }
+  else { play.panX=clamp(play.panX, vw-w-pad, pad); }
+  if(h<=vh){ const c=(vh-h)/2; play.panY=clamp(play.panY, c-pad, c+pad); }
+  else { play.panY=clamp(play.panY, vh-h-pad, pad); }
+}
+function rebuildPlayCaches(force){
+  const lvl=play.level; if(!lvl) return;
+  const csD=play.fitPx*play.zoom*dpr;
+  const maxCell=Math.max(16, Math.min(160, Math.floor(Math.sqrt(40e6/(lvl.width*lvl.height)))));
+  const target=clamp(Math.round(csD), 8, maxCell);
+  if(!force && play.base && play.baseCell===target && play.gemShape===state.drillShape) return;
+  play.baseCell=target;
+  play.gemShape=state.drillShape;
+  play.base=renderBase(lvl, target);
+  play.gems=lvl.palette.map(p=>makeGem(p.rgb, target, state.drillShape));
+  play.sheenMask=makeGemMask(target, state.drillShape);
+}
+let playCacheTimer=0;
+function schedulePlayCache(){
+  clearTimeout(playCacheTimer);
+  playCacheTimer=setTimeout(()=>{ if(state.mode==='play') rebuildPlayCaches(false); }, 70);
+}
+
+function buildPaletteList(){
+  paletteList.innerHTML='';
+  play.rows=[];
+  play.level.palette.forEach((p,i)=>{
+    const row=document.createElement('button');
+    row.type='button';
+    row.className='p-row';
+    const info=p.dmc ? `DMC ${p.dmc}${p.name?' · '+p.name:''}` : p.hex.toUpperCase();
+    row.title=p.dmc ? `${info} (${p.hex.toUpperCase()})` : p.hex.toUpperCase();
+    row.innerHTML=`<span class="p-swatch" style="background:${p.hex};color:${p.textColor}">${p.symbol}</span>
+      <span class="p-mid"><span class="p-name"><span class="p-hex">${escapeHtml(info)}</span> <small>${p.count} left</small></span><span class="p-bar"><i></i></span></span>`;
+    row.addEventListener('click',()=>{
+      if(play.done) return;
+      if(play.remaining[i]<=0){ toast(`Color ${p.symbol} is already finished ✓`); return; }
+      setActive(i);
+      if(isMobile()) closeDrawer();   // picked a color -> get out of the way of the art
+    });
+    paletteList.appendChild(row);
+    play.rows.push(row);
+  });
+}
+function updatePaletteRows(){
+  if(!play.level) return;
+  play.level.palette.forEach((p,i)=>{
+    const row=play.rows[i]; if(!row) return;
+    const rem=play.remaining[i];
+    row.classList.toggle('active', i===play.active && rem>0);
+    row.classList.toggle('done', rem<=0);
+    const small=row.querySelector('.p-name small');
+    if(small) small.textContent = rem<=0 ? 'done ✓' : `${rem} left`;
+    const bar=row.querySelector('.p-bar i');
+    if(bar) bar.style.width=((p.count-rem)/p.count*100).toFixed(1)+'%';
+  });
+  // phone overlay pill showing the active color + how many are left
+  const act=play.level.palette[play.active];
+  if(act){
+    acSwatch.style.background=act.hex; acSwatch.style.color=act.textColor; acSwatch.textContent=act.symbol;
+    const rem=play.remaining[play.active];
+    acLeft.textContent = rem>0 ? rem.toLocaleString()+' left' : 'done ✓';
+  }
+}
+function setActive(i){
+  play.active=i;
+  play.foundIdx=-1; play.target=null;
+  updatePaletteRows();
+  blipSound();
+  scheduleSave();
+}
+function updateProgress(){
+  progFill.style.width=(play.n ? play.placedCount/play.n*100 : 0)+'%';
+  const txt=`${play.placedCount.toLocaleString()} / ${play.n.toLocaleString()}`;
+  progText.textContent=txt;
+  progPill.textContent=txt;
+}
+
+function updateHistoryUI(){
+  undoBtn.disabled = play.done || play.undo.length===0;
+  redoBtn.disabled = play.done || play.redo.length===0;
+}
+function initPlay(level, saved){
+  play.level=level;
+  play.n=level.width*level.height;
+  play.placed=new Uint8Array(play.n);
+  play.remaining=new Int32Array(level.palette.map(p=>p.count));
+  play.placedCount=0; play.undo=[]; play.redo=[]; play.stroke=null; play.done=false;
+  play.target=null; play.foundIdx=-1;
+  play.startTime=0; play.elapsed=0; play.preview=false; play.hints=state.hints; play.panTool=false;
+  panBtn.classList.remove('active'); panBtn.setAttribute('aria-pressed','false');
+  previewBtn.classList.remove('active'); previewBtn.setAttribute('aria-pressed','false');
+  updatePlaceUI();
+  play.active=0;
+  if(saved){
+    // restore a saved session: gems already placed, undo stack, elapsed time
+    play.placed.set(saved.placed);
+    for(let i=0;i<play.n;i++){ if(play.placed[i]) play.remaining[level.grid[i]]--; }
+    play.placedCount=saved.placedCount;
+    play.undo=saved.undo.map(s=>s.slice());
+    play.elapsed=saved.elapsed||0;
+    if(saved.active>=0 && saved.active<play.remaining.length) play.active=saved.active;
+  }
+  if(!saved || play.remaining[play.active]<=0){
+    for(let i=0;i<play.remaining.length;i++){ if(play.remaining[i]>0){ play.active=i; break; } }
+  }
+  if(saved && play.placedCount>0) play.startTime=performance.now()-play.elapsed*1000;
+  buildPaletteList();
+  sizeViewCanvases();
+  fitView();
+  rebuildPlayCaches(true);
+  hideWin();
+  updateProgress();
+  updatePaletteRows();
+  updateHistoryUI();
+}
+
+let lastWrong=0;
+function wrongFeedback(col){
+  const now=performance.now();
+  if(now-lastWrong<160) return;
+  lastWrong=now;
+  thudSound();
+  const row=play.rows[col];
+  if(row){
+    row.classList.remove('nudge'); void row.offsetWidth; row.classList.add('nudge');
+    setTimeout(()=>row.classList.remove('nudge'), 260);
+  }
+}
+
+function tryPlaceAt(cx, cy){
+  const lvl=play.level;
+  if(!lvl || play.done) return false;
+  if(cx<0||cy<0||cx>=lvl.width||cy>=lvl.height) return false;
+  const idx=cy*lvl.width+cx;
+  if(play.placed[idx]) return false;
+  const col=lvl.grid[idx];
+  if(col!==play.active){ wrongFeedback(col); return false; }
+  if(!play.startTime) play.startTime=performance.now();
+  play.placed[idx]=1;
+  play.placedCount++;
+  if(play.stroke) play.stroke.push(idx);                       // inside a gesture: part of the current stroke
+  else play.undo.push([idx]);                                  // programmatic / single placement
+  if(play.redo.length) play.redo.length=0;                     // a new placement invalidates redo
+  updateHistoryUI();
+  if(play.target && play.target.idx===idx) play.target=null;
+  play.remaining[col]--;
+  updateProgress();
+  if(play.remaining[col]===0) colorFinished(col);
+  else updatePaletteRows();
+  popSound(col);
+  if(play.placedCount>=play.n) finishPicture();
+  else scheduleSave();
+  return true;
+}
+
+function colorFinished(col){
+  const lvl=play.level;
+  const p=lvl.palette[col];
+  const k=lvl.palette.length;
+  let next=-1;
+  for(let s=1;s<=k;s++){
+    const j=(col+s)%k;
+    if(play.remaining[j]>0){ next=j; break; }
+  }
+  if(next>=0) play.active=next;
+  updatePaletteRows();
+  if(next>=0) toast(`Color ${p.symbol} done! Next up: ${lvl.palette[next].symbol} ✨`);
+  const row=play.rows[col];
+  if(row){
+    const r=row.getBoundingClientRect(), sr=stage.getBoundingClientRect();
+    burst(r.left-sr.left+r.width*0.12, r.top-sr.top+r.height/2, {count:14, power:240, colors:[p.hex,'#ffffff','#ffd166']});
+  }
+  sparkleSound();
+}
+
+function finishPicture(){
+  if(play.done) return;
+  play.done=true;
+  clearSaved();   // nothing left to resume
+  play.elapsed=play.startTime ? (performance.now()-play.startTime)/1000 : 0;
+  play.target=null;
+  updatePaletteRows();
+  updateHistoryUI();
+  chimeSound();
+  const sw=stage.clientWidth, sh=stage.clientHeight;
+  const cols=play.level.palette.map(p=>p.hex).concat(['#ffffff','#ffd166']);
+  burst(sw/2, sh*0.42, {count:150, power:900, colors:cols, confetti:true});
+  setTimeout(()=>{ if(state.mode==='play') burst(sw*0.25, sh*0.52, {count:55, power:650, colors:['#ffd166','#ff8f6b','#ffffff'], confetti:true}); }, 180);
+  setTimeout(()=>{ if(state.mode==='play') burst(sw*0.75, sh*0.52, {count:55, power:650, colors:['#9be7ff','#c3a6ff','#ffffff'], confetti:true}); }, 340);
+  winStats.textContent=`${play.n.toLocaleString()} gems · ${play.level.palette.length} colors · ${fmtTime(play.elapsed)}`;
+  setTimeout(()=>{ if(state.mode==='play') winOverlay.classList.remove('hidden'); }, 700);
+}
+function hideWin(){ winOverlay.classList.add('hidden'); }
+
+/* ---------- undo / redo: one step = one stroke (a whole drag sweep) or one click ---------- */
+function beginStroke(){
+  play.stroke=[];
+}
+function endStroke(){
+  const s=play.stroke;
+  play.stroke=null;
+  if(s && s.length){
+    play.undo.push(s);
+    play.redo.length=0;
+    updateHistoryUI();
+  }
+}
+function undoPlace(){
+  if(play.done || !play.level) return;
+  const stroke=play.undo.pop();
+  if(!stroke || !stroke.length) return;
+  const col0=play.level.grid[stroke[0]];
+  for(let i=stroke.length-1;i>=0;i--){
+    const idx=stroke[i];
+    if(!play.placed[idx]) continue;
+    play.placed[idx]=0;
+    play.placedCount--;
+    play.remaining[play.level.grid[idx]]++;
+  }
+  play.redo.push(stroke);
+  if(play.remaining[col0]>0) play.active=col0;   // the color you were working on comes back
+  play.foundIdx=-1; play.target=null;
+  updateProgress();
+  updatePaletteRows();
+  updateHistoryUI();
+  undoBlipSound();
+  scheduleSave();
+}
+function redoPlace(){
+  if(play.done || !play.level) return;
+  const lvl=play.level;
+  const stroke=play.redo.pop();
+  if(!stroke || !stroke.length) return;
+  for(let i=0;i<stroke.length;i++){
+    const idx=stroke[i];
+    if(play.placed[idx]) continue;
+    const col=lvl.grid[idx];
+    play.placed[idx]=1;
+    play.placedCount++;
+    play.remaining[col]--;
+  }
+  const lastCol=lvl.grid[stroke[stroke.length-1]];
+  if(play.remaining[lastCol]<=0){
+    const k=lvl.palette.length;
+    for(let s=1;s<=k;s++){ const j=(lastCol+s)%k; if(play.remaining[j]>0){ play.active=j; break; } }
+  } else {
+    play.active=lastCol;
+  }
+  play.undo.push(stroke);
+  play.foundIdx=-1; play.target=null;
+  updateProgress();
+  updatePaletteRows();
+  updateHistoryUI();
+  if(play.placedCount>=play.n) finishPicture();
+  else { blipSound(); scheduleSave(); }
+}
+
+/* ---------- 🎯 find next: jump to the next unplaced square of the selected color ---------- */
+function findNextCell(){
+  if(!play.level || play.done) return;
+  const lvl=play.level, n=play.n;
+  const start=(play.foundIdx>=0 && play.foundIdx<n) ? (play.foundIdx+1)%n : 0;
+  let idx=-1;
+  for(let k=0;k<n;k++){
+    const i=(start+k)%n;
+    if(!play.placed[i] && lvl.grid[i]===play.active){ idx=i; break; }
+  }
+  if(idx<0){ toast('🎉 No spots left for this color'); return; }
+  play.foundIdx=idx;
+  centerOnCell(idx);
+}
+function centerOnCell(idx){
+  const lvl=play.level, W=lvl.width;
+  const cx=idx%W, cy=Math.floor(idx/W);
+  // if squares are tiny on screen (e.g. a phone at fit view), zoom in to a comfortable tappable size
+  if(play.fitPx*play.zoom<20){
+    const z=clamp(34/play.fitPx, 1, 12);
+    if(z>play.zoom) play.zoom=z;
+  }
+  const sw=stage.clientWidth, sh=stage.clientHeight, cell=play.fitPx*play.zoom;
+  play.panX=sw/2-(cx+0.5)*cell;
+  play.panY=sh/2-(cy+0.5)*cell;
+  clampPan();
+  schedulePlayCache();
+  play.target={idx, t:performance.now()};
+  blipSound();
+  const sx=play.panX+(cx+0.5)*cell, sy=play.panY+(cy+0.5)*cell;
+  if(sx>0 && sx<sw && sy>0 && sy<sh){
+    burst(sx, sy, {count:10, power:140, colors:[lvl.palette[lvl.grid[idx]].hex,'#ffffff','#ffd166']});
+  }
+}
+
+/* ---------- play rendering ---------- */
+function drawPlay(t){
+  const g=viewCtx, W=view.width, H=view.height;
+  g.setTransform(1,0,0,1,0,0);
+  g.fillStyle='#120e18'; g.fillRect(0,0,W,H);
+  const lvl=play.level;
+  if(!lvl || !play.base) return;
+  const csD=play.fitPx*play.zoom*dpr;
+  const pxD=play.panX*dpr, pyD=play.panY*dpr;
+  const cols=lvl.width, rows=lvl.height;
+  const x0=Math.max(0, Math.floor(-pxD/csD));
+  const x1=Math.min(cols-1, Math.floor((W-pxD)/csD));
+  const y0=Math.max(0, Math.floor(-pyD/csD));
+  const y1=Math.min(rows-1, Math.floor((H-pyD)/csD));
+  if(x1>=x0 && y1>=y0){
+    const vis=(x1-x0+1)*(y1-y0+1);
+    const pal=lvl.palette, grid=lvl.grid;
+    if(vis<=1400){
+      // crisp vector rendering (zoomed in or small grids)
+      if(csD>=10){
+        g.font=`700 ${Math.round(csD*0.52)}px ui-sans-serif, system-ui, "Segoe UI", sans-serif`;
+        g.textAlign='center'; g.textBaseline='middle';
+      }
+      for(let y=y0;y<=y1;y++){
+        const rowBase=y*cols;
+        for(let x=x0;x<=x1;x++){
+          const p=pal[grid[rowBase+x]];
+          const sx=pxD+x*csD, sy=pyD+y*csD;
+          g.fillStyle=p.hex;
+          g.fillRect(sx,sy,Math.ceil(csD),Math.ceil(csD));
+          if(csD>=10){ g.fillStyle=p.textColor; g.fillText(p.symbol, sx+csD*0.5, sy+csD*0.5+csD*0.03); }
+        }
+      }
+      // grid lines
+      g.strokeStyle='rgba(0,0,0,0.12)';
+      g.lineWidth=Math.max(1, csD*0.04);
+      g.beginPath();
+      const gy0=Math.max(0,pyD+y0*csD), gy1=Math.min(H, pyD+(y1+1)*csD);
+      for(let x=x0;x<=x1+1;x++){ const sx=Math.round(pxD+x*csD)+0.5; g.moveTo(sx, gy0); g.lineTo(sx, gy1); }
+      const gx0=Math.max(0,pxD+x0*csD), gx1=Math.min(W, pxD+(x1+1)*csD);
+      for(let y=y0;y<=y1+1;y++){ const sy=Math.round(pyD+y*csD)+0.5; g.moveTo(gx0, sy); g.lineTo(gx1, sy); }
+      g.stroke();
+    } else {
+      // cached bitmap of the chart
+      const scale=csD/play.baseCell;
+      g.imageSmoothingEnabled=scale<2;
+      g.drawImage(play.base, pxD, pyD, cols*play.baseCell*scale, rows*play.baseCell*scale);
+    }
+    // gems + hints
+    const pulse=0.5+0.5*Math.sin(t*0.005);
+    const hlAlpha=(0.14+0.30*pulse).toFixed(3);
+    const hints=play.hints && !play.preview && !play.done;
+    const useSprites=csD<=play.baseCell*1.5 && !!play.gems;
+    for(let y=y0;y<=y1;y++){
+      const rowBase=y*cols;
+      for(let x=x0;x<=x1;x++){
+        const idx=rowBase+x;
+        const col=grid[idx];
+        const sx=pxD+x*csD, sy=pyD+y*csD;
+        if(play.placed[idx] || play.preview){
+          if(useSprites) g.drawImage(play.gems[col], sx, sy, csD, csD);
+          else drawGemVector(g, sx, sy, csD, pal[col].rgb, state.drillShape);
+        } else if(hints && col===play.active){
+          rr(g, sx+csD*0.10, sy+csD*0.10, csD*0.80, csD*0.80, csD*0.18);
+          g.fillStyle='rgba(255,255,255,'+hlAlpha+')';
+          g.fill();
+        }
+      }
+    }
+    // gem lighting: light sheen sweeping over placed drills (+ twinkling star glints in Sparkle)
+    if(state.lighting!=='off') drawGemLighting(g, t, x0, x1, y0, y1, pxD, pyD, csD, cols);
+    // "🎯 Next" target ring: pulses for a few seconds around the jumped-to square
+    const tgt=play.target;
+    if(tgt && !play.placed[tgt.idx] && !play.preview && grid[tgt.idx]===play.active){
+      const age=performance.now()-tgt.t;
+      if(age<2800){
+        const tx=tgt.idx%cols, ty=Math.floor(tgt.idx/cols);
+        if(tx>=x0 && tx<=x1 && ty>=y0 && ty<=y1){
+          const sx=pxD+tx*csD, sy=pyD+ty*csD;
+          const grow=csD*(0.10+0.14*(0.5+0.5*Math.sin(age*0.012)));
+          rr(g, sx-grow, sy-grow, csD+grow*2, csD+grow*2, csD*0.22+grow*0.4);
+          g.lineWidth=Math.max(2.5, csD*0.09); g.strokeStyle='rgba(0,0,0,0.62)'; g.stroke();
+          rr(g, sx-grow, sy-grow, csD+grow*2, csD+grow*2, csD*0.22+grow*0.4);
+          g.lineWidth=Math.max(1.5, csD*0.05); g.strokeStyle='#ffd166'; g.stroke();
+        }
+      }
+    }
+  }
+  g.strokeStyle='rgba(255,255,255,0.12)';
+  g.lineWidth=dpr;
+  g.strokeRect(pxD, pyD, cols*csD, rows*csD);
+}
+
+/* ---------- FX particles (confetti / sparkles) ---------- */
+const fxParts=[];
+function burst(x, y, opts){
+  opts=opts||{};
+  const count=opts.count||80, power=opts.power||600;
+  const colors=opts.colors||['#ffd166','#ff8f6b','#ffffff'];
+  const confetti=!!opts.confetti;
+  for(let i=0;i<count;i++){
+    const ang = confetti ? (-Math.PI/2 + (Math.random()-0.5)*Math.PI*1.4) : Math.random()*Math.PI*2;
+    const sp = power*(0.35+Math.random()*0.65);
+    fxParts.push({
+      x, y,
+      vx: Math.cos(ang)*sp*(confetti?0.9:1),
+      vy: Math.sin(ang)*sp*(confetti?0.9:1),
+      g: confetti?1200:500,
+      ttl: confetti?1.6+Math.random()*1.1 : 0.5+Math.random()*0.5,
+      life: 0,
+      size: confetti?4+Math.random()*6 : 2+Math.random()*4,
+      rot: Math.random()*Math.PI,
+      vr: (Math.random()-0.5)*10,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      shape: confetti ? (Math.random()<0.6?'rect':(Math.random()<0.5?'diamond':'dot')) : 'spark',
+    });
+  }
+  ensureLoop();
+}
+function drawFx(dt){
+  const g=fxCtx; if(!g) return;
+  const W=fx.width/dpr, H=fx.height/dpr;
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+  if(!fxParts.length) return;
+  for(let i=fxParts.length-1;i>=0;i--){
+    const p=fxParts[i];
+    p.life+=dt;
+    if(p.life>=p.ttl){ fxParts.splice(i,1); continue; }
+    p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
+    const k=p.life/p.ttl, alpha=Math.max(0,1-k*k);
+    g.globalAlpha=alpha; g.fillStyle=p.color;
+    if(p.shape==='dot'){
+      g.beginPath(); g.arc(p.x,p.y,p.size*0.5,0,Math.PI*2); g.fill();
+    } else if(p.shape==='spark'){
+      const s=p.size*(0.6+0.4*Math.sin(p.life*20));
+      g.beginPath(); g.arc(p.x,p.y,s*0.45,0,Math.PI*2); g.fill();
+      g.globalAlpha=alpha*0.5;
+      g.fillRect(p.x-s, p.y-0.6, s*2, 1.2);
+      g.fillRect(p.x-0.6, p.y-s, 1.2, s*2);
+    } else {
+      g.save(); g.translate(p.x,p.y); g.rotate(p.rot);
+      if(p.shape==='rect') g.fillRect(-p.size/2, -p.size*0.35, p.size, p.size*0.7);
+      else { g.rotate(Math.PI/4); g.fillRect(-p.size/2, -p.size/2, p.size, p.size); }
+      g.restore();
+    }
+  }
+  g.globalAlpha=1;
+}
+function clearFx(){
+  fxParts.length=0;
+  if(fxCtx){ fxCtx.setTransform(1,0,0,1,0,0); fxCtx.clearRect(0,0,fx.width,fx.height); }
+}
+
+/* ---------- main loop ---------- */
+let rafId=0, lastT=0;
+function ensureLoop(){
+  if(rafId) return;
+  lastT=performance.now();
+  rafId=requestAnimationFrame(tick);
+}
+let lastPlayDraw=0;
+function tick(t){
+  rafId=0;
+  const dt=Math.min(0.05, (t-lastT)/1000 || 0.016); lastT=t;
+  const playActive=state.mode==='play' && !!play.level && !!play.base;
+  if(playActive){
+    // the hint glow is the only idle animation: cap it at ~33fps (full rate while touching/panning or FX run)
+    const idle=!fxParts.length && !pointers.size && !gesture;
+    if(!idle || t-lastPlayDraw>=30){ drawPlay(t); lastPlayDraw=t; }
+  }
+  if(fxParts.length || playActive) drawFx(dt);
+  if(fxParts.length || playActive){ rafId=requestAnimationFrame(tick); }
+}
+
+/* ---------- mode switching ---------- */
+function setMode(mode){
+  state.mode=mode;
+  document.body.dataset.mode=mode;
+  setDrawer(false);   // the panel is a drawer on phones -> always start closed so the art has the whole screen
+  setupPanel.classList.toggle('hidden', mode!=='setup');
+  playPanel.classList.toggle('hidden', mode!=='play');
+  playProgress.classList.toggle('hidden', mode!=='play');
+  tabSetup.classList.toggle('active', mode==='setup');
+  tabPlay.classList.toggle('active', mode==='play');
+  emptyHint.classList.toggle('hidden', !!state.level || mode!=='setup');
+  quickPlay.classList.toggle('hidden', !(mode==='setup' && !!state.level));
+  updateResumeBar();
+  if(mode==='setup'){
+    winOverlay.classList.add('hidden');
+    clearFx();
+    view.style.cursor='default';
+    drawSetupPreview();
+  } else {
+    view.style.cursor=play.panTool?'grab':'crosshair';
+  }
+}
+
+function startPlay(){
+  if(!state.level) return;
+  // same chart still in progress (e.g. you peeked at Edit picture) -> keep going instead of wiping gems
+  const resuming = play.level===state.level && !play.done && play.placedCount>0;
+  if(!resuming) clearSaved();
+  setMode('play');
+  if(!resuming) initPlay(state.level);
+  ensureLoop();
+  if(isMobile() && !resuming) toast('Tap ☰ or the color chip to pick colors & tools');
+}
+
+/* ---------- dropdown settings: placing style, drill shape, unfinished-drill highlight, gem lighting ---------- */
+function updatePlaceUI(){ placeSelect.value = state.placeMode; }
+function setPlaceMode(mode, quiet){
+  state.placeMode = mode==='click' ? 'click' : 'drag';
+  try{ localStorage.setItem(PLACE_KEY, state.placeMode); }catch(e){}
+  updatePlaceUI();
+  if(!quiet) toast(state.placeMode==='click' ? '☝ Click each — one gem per click' : '✋ Drag paint — hold and sweep across cells');
+}
+placeSelect.addEventListener('change', ()=>setPlaceMode(placeSelect.value));
+
+function updateDrillUI(){ drillSelect.value = state.drillShape; }
+function setDrillShape(shape, quiet){
+  state.drillShape = shape==='square' ? 'square' : 'rounded';
+  try{ localStorage.setItem(DRILL_KEY, state.drillShape); }catch(e){}
+  updateDrillUI();
+  if(play.level) rebuildPlayCaches(false);   // re-render gem sprites in the new shape (when back in play)
+  if(!quiet) toast(state.drillShape==='square' ? '■ Square drills — gems fill each square' : '● Round drills — circular gems');
+}
+drillSelect.addEventListener('change', ()=>setDrillShape(drillSelect.value));
+
+/* highlight unfinished drills: pulse the squares still left to fill for the selected color */
+function updateHintsUI(){ hintsSelect.value = state.hints ? 'on' : 'off'; }
+function setHints(on, quiet){
+  state.hints = !!on;
+  play.hints = state.hints;
+  try{ localStorage.setItem(HINTS_KEY, state.hints ? '1' : '0'); }catch(e){}
+  updateHintsUI();
+  if(!quiet) toast(state.hints ? '✨ Highlighting unfinished drills' : 'Highlight off — unfinished squares stay flat');
+  if(state.mode==='play' && play.level) ensureLoop();
+}
+hintsSelect.addEventListener('change', ()=>setHints(hintsSelect.value==='on'));
+
+/* gem lighting: Off / Glow (sweeping sheen) / Sparkle (sheen + twinkling glints) */
+const LIGHT_MODES=['off','glow','sparkle'];
+function updateLightUI(){ lightSelect.value = state.lighting; }
+function setLighting(mode, quiet){
+  state.lighting = lightingLevel(mode);
+  try{ localStorage.setItem(LIGHT_KEY, state.lighting); }catch(e){}
+  updateLightUI();
+  if(!quiet) toast(state.lighting==='off' ? 'Lighting off — flat gems' : state.lighting==='glow' ? '✦ Glow — a sheen of light sweeps over the gems' : '✨ Sparkle — light sheen + twinkling diamonds');
+  if(state.mode==='play' && play.level) ensureLoop();
+}
+function cycleLighting(){ setLighting(LIGHT_MODES[(LIGHT_MODES.indexOf(state.lighting)+1)%LIGHT_MODES.length]); }
+lightSelect.addEventListener('change', ()=>setLighting(lightSelect.value));
+
+/* ---------- input: place / pan / zoom ---------- */
+const pointers=new Map();
+let gesture=null;   // {type:'place'|'pan'|'pinch', ...}
+let lastPlacedCell=-1;
+let spaceDown=false;
+
+function stagePoint(e){
+  const r=view.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+function cellAt(x,y){
+  const w=(x-play.panX)/(play.fitPx*play.zoom);
+  const h=(y-play.panY)/(play.fitPx*play.zoom);
+  return {cx:Math.floor(w), cy:Math.floor(h)};
+}
+function handlePlacePointer(e){
+  if(!play.level) return;
+  const p=stagePoint(e);
+  const c=cellAt(p.x,p.y);
+  const key=c.cy*play.level.width+c.cx;
+  if(key===lastPlacedCell) return;
+  lastPlacedCell=key;
+  tryPlaceAt(c.cx,c.cy);
+}
+
+view.addEventListener('pointerdown', e=>{
+  if(state.mode!=='play') return;
+  try{ view.setPointerCapture(e.pointerId); }catch(err){}
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pointers.size===2){
+    if(gesture && gesture.type==='place') endStroke();   // second finger turns the gesture into a pinch: close the partial stroke
+    const pts=[...pointers.values()];
+    const r=view.getBoundingClientRect();
+    const ax=pts[0].x-r.left, ay=pts[0].y-r.top, bx=pts[1].x-r.left, by=pts[1].y-r.top;
+    gesture={
+      type:'pinch',
+      startDist:Math.hypot(ax-bx,ay-by)||1,
+      startMid:{x:(ax+bx)/2, y:(ay+by)/2},
+      startZoom:play.zoom, startPanX:play.panX, startPanY:play.panY,
+    };
+    return;
+  }
+  if(pointers.size>2) return;
+  if(play.panTool || spaceDown || e.button===1 || e.button===2){
+    gesture={type:'pan', last:{x:e.clientX, y:e.clientY}};
+    view.style.cursor='grabbing';
+    return;
+  }
+  if(e.button!==0) return;
+  // mouse places on press (instant feel); touch/pen place on release so a two-finger pinch or a stray swipe never drops a gem
+  const touchLike = e.pointerType!=='mouse';
+  const sp0=stagePoint(e);
+  const c0=cellAt(sp0.x, sp0.y);
+  gesture={type:'place', touchLike, placedStart:false, startCellKey:c0.cy*play.level.width+c0.cx};
+  lastPlacedCell=-1;
+  beginStroke();   // every gem placed until this pointer lifts counts as one undo step
+  if(!touchLike) handlePlacePointer(e);
+});
+
+view.addEventListener('pointermove', e=>{
+  const pt=pointers.get(e.pointerId);
+  if(!pt) return;
+  pt.x=e.clientX; pt.y=e.clientY;
+  if(!gesture) return;
+  if(gesture.type==='pinch'){
+    if(pointers.size<2) return;
+    const pts=[...pointers.values()];
+    const r=view.getBoundingClientRect();
+    const ax=pts[0].x-r.left, ay=pts[0].y-r.top, bx=pts[1].x-r.left, by=pts[1].y-r.top;
+    const dist=Math.hypot(ax-bx,ay-by)||1;
+    const mid={x:(ax+bx)/2, y:(ay+by)/2};
+    const z=clamp(gesture.startZoom*dist/gesture.startDist, 1, 14);
+    const wxm=(gesture.startMid.x-gesture.startPanX)/(play.fitPx*gesture.startZoom);
+    const wym=(gesture.startMid.y-gesture.startPanY)/(play.fitPx*gesture.startZoom);
+    play.zoom=z;
+    play.panX=mid.x-wxm*play.fitPx*z;
+    play.panY=mid.y-wym*play.fitPx*z;
+    clampPan();
+    schedulePlayCache();
+  } else if(gesture.type==='pan'){
+    play.panX+=e.clientX-gesture.last.x;
+    play.panY+=e.clientY-gesture.last.y;
+    gesture.last={x:e.clientX, y:e.clientY};
+    clampPan();
+  } else if(gesture.type==='place'){
+    if(state.placeMode==='drag'){
+      if(gesture.touchLike && !gesture.placedStart && play.level){
+        gesture.placedStart=true;
+        const W=play.level.width;
+        tryPlaceAt(gesture.startCellKey%W, Math.floor(gesture.startCellKey/W));
+        lastPlacedCell=gesture.startCellKey;
+      }
+      handlePlacePointer(e);   // click-each mode ignores sweeps: one click = one gem
+    }
+  }
+});
+
+function endPointer(e){
+  const g=gesture;
+  pointers.delete(e.pointerId);
+  if(g && g.type==='place' && g.touchLike && e.type==='pointerup' && play.level){
+    // touch/pen release: drag mode adds the cell under the finger; click-each only accepts a genuine tap (same square)
+    if(state.placeMode==='drag'){
+      handlePlacePointer(e);
+    } else {
+      const r=view.getBoundingClientRect();
+      const c=cellAt(e.clientX-r.left, e.clientY-r.top);
+      const key=c.cy*play.level.width+c.cx;
+      if(key===g.startCellKey && !play.placed[key]) tryPlaceAt(c.cx, c.cy);
+    }
+  }
+  if(g && g.type==='place') endStroke();
+  if(pointers.size===0){
+    gesture=null;
+    if(state.mode==='play') view.style.cursor=play.panTool?'grab':'crosshair';
+    schedulePlayCache();
+  } else if(pointers.size===1 && gesture && gesture.type==='pinch'){
+    const p=[...pointers.values()][0];
+    gesture={type:'pan', last:{x:p.x, y:p.y}};
+    view.style.cursor='grabbing';
+  }
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', endPointer);
+view.addEventListener('contextmenu', e=>e.preventDefault());
+
+/* ---------- view helpers shared by buttons, wheel and keys ---------- */
+function zoomAt(x, y, factor){
+  if(!play.level) return;
+  if(x===undefined){ const r=view.getBoundingClientRect(); x=r.width/2; y=r.height/2; }
+  const z0=play.zoom;
+  const z1=clamp(z0*factor, 1, 14);
+  if(z1===z0) return;
+  const wxm=(x-play.panX)/(play.fitPx*z0), wym=(y-play.panY)/(play.fitPx*z0);
+  play.zoom=z1;
+  play.panX=x-wxm*play.fitPx*z1;
+  play.panY=y-wym*play.fitPx*z1;
+  clampPan();
+  schedulePlayCache();
+}
+function panBy(dx, dy){
+  if(!play.level) return;
+  play.panX+=dx; play.panY+=dy;
+  clampPan();
+}
+function fitToView(){
+  if(!play.level) return;
+  fitView(); clampPan(); rebuildPlayCaches(true);
+}
+function togglePreview(){
+  if(play.done || !play.level) return;
+  play.preview=!play.preview;
+  previewBtn.classList.toggle('active', play.preview);
+  previewBtn.setAttribute('aria-pressed', play.preview?'true':'false');
+  toast(play.preview ? 'Previewing the finished picture' : 'Back to placing');
+}
+
+view.addEventListener('wheel', e=>{
+  if(state.mode!=='play') return;
+  e.preventDefault();
+  const r=view.getBoundingClientRect();
+  zoomAt(e.clientX-r.left, e.clientY-r.top, Math.exp(-e.deltaY*0.0016));
+},{passive:false});
+
+window.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && drawerOpen){ closeDrawer(); return; }
+  if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return;
+  if(e.code==='Space' && state.mode==='play'){
+    if(!e.repeat){ spaceDown=true; view.style.cursor='grab'; }
+    e.preventDefault();
+  }
+  if(e.ctrlKey || e.metaKey || e.altKey){
+    if(state.mode==='play'){
+      if(e.key==='z'||e.key==='Z'){ if(e.shiftKey) redoPlace(); else undoPlace(); e.preventDefault(); }
+      else if(e.key==='y'||e.key==='Y'){ redoPlace(); e.preventDefault(); }
+    }
+    return;
+  }
+  if(state.mode!=='play' || !play.level) return;
+  switch(e.key){
+    case 'z': case 'Z': undoPlace(); break;
+    case 'y': case 'Y': redoPlace(); break;
+    case 'n': case 'N': findNextCell(); break;
+    case 'p': case 'P': togglePreview(); break;
+    case 'l': case 'L': cycleLighting(); break;
+    case 'h': case 'H': setHints(!state.hints); break;
+    case 'f': case 'F': fitToView(); toast('View fitted'); break;
+    case '+': case '=': zoomAt(undefined, undefined, 1.3); break;
+    case '-': case '_': zoomAt(undefined, undefined, 1/1.3); break;
+    case 'ArrowLeft': panBy(70, 0); e.preventDefault(); break;
+    case 'ArrowRight': panBy(-70, 0); e.preventDefault(); break;
+    case 'ArrowUp': panBy(0, 70); e.preventDefault(); break;
+    case 'ArrowDown': panBy(0, -70); e.preventDefault(); break;
+    default: break;
+  }
+});
+window.addEventListener('keyup', e=>{
+  if(e.code==='Space'){
+    spaceDown=false;
+    if(state.mode==='play') view.style.cursor=play.panTool?'grab':'crosshair';
+  }
+});
+
+/* ---------- wiring ---------- */
+dropzone.addEventListener('click', ()=>{ fileInput.value=''; fileInput.click(); });
+fileInput.addEventListener('change', ()=>{ if(fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+document.addEventListener('dragover', e=>{ e.preventDefault(); dropzone.classList.add('drag'); });
+document.addEventListener('dragleave', e=>{ if(e.relatedTarget===null) dropzone.classList.remove('drag'); });
+document.addEventListener('drop', e=>{
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  const f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f){ if(state.mode==='play') setMode('setup'); handleFile(f); }
+});
+
+sampleBtn.addEventListener('click', loadSample);
+
+colsRange.addEventListener('input', ()=>{ state.cols=+colsRange.value; colsVal.textContent=state.cols; scheduleRegen(); });
+colorsRange.addEventListener('input', ()=>{ state.colors=+colorsRange.value; colorsVal.textContent=state.colors; scheduleRegen(); });
+colorsAutoBtn.addEventListener('click', ()=>{
+  state.autoColors=!state.autoColors;
+  try{ localStorage.setItem(AUTO_KEY, state.autoColors?'1':'0'); }catch(e){}
+  updateColorsUI();
+  if(state.imgData) regenerate();
+  toast(state.autoColors ? 'Auto colors on — palette size follows the picture' : `Manual colors: ${state.colors}`);
+});
+
+playBtn.addEventListener('click', startPlay);
+tabPlay.addEventListener('click', startPlay);
+tabSetup.addEventListener('click', ()=>{ if(state.mode!=='setup'){ setMode('setup'); if(isMobile()) openDrawer(); } });
+
+pngBtn.addEventListener('click', exportPNG);
+jsonBtn.addEventListener('click', exportJSON);
+
+undoBtn.addEventListener('click', undoPlace);
+redoBtn.addEventListener('click', redoPlace);
+nextBtn.addEventListener('click', ()=>{ if(isMobile()) closeDrawer(); findNextCell(); });
+panBtn.addEventListener('click', ()=>{
+  play.panTool=!play.panTool;
+  panBtn.classList.toggle('active', play.panTool);
+  panBtn.setAttribute('aria-pressed', play.panTool?'true':'false');
+  view.style.cursor=play.panTool?'grab':'crosshair';
+  if(play.panTool) toast('🖐 Pan tool: drag to move the view');
+});
+previewBtn.addEventListener('click', togglePreview);
+fitBtn.addEventListener('click', ()=>{
+  fitToView();
+  toast('View fitted');
+});
+backBtn.addEventListener('click', ()=>{ setMode('setup'); if(isMobile()) openDrawer(); });
+quickPlay.addEventListener('click', startPlay);
+
+// Restart clears the board; needs a second tap within ~2.5s so it can't wipe progress by accident
+let restartArmed=0;
+function disarmRestart(){
+  restartArmed=0;
+  restartBtn.classList.remove('arm');
+  restartBtn.textContent='↺ Restart';
+}
+restartBtn.addEventListener('click', ()=>{
+  if(!play.level) return;
+  if(!restartArmed || Date.now()-restartArmed>2500){
+    restartArmed=Date.now();
+    restartBtn.classList.add('arm');
+    restartBtn.textContent='Clear all?';
+    toast('Tap Restart again to clear every gem on this chart');
+    setTimeout(()=>{ if(restartArmed && Date.now()-restartArmed>=2400) disarmRestart(); }, 2500);
+    return;
+  }
+  disarmRestart();
+  clearSaved();
+  initPlay(play.level);
+  ensureLoop();
+  toast('Board cleared — fresh start ✨');
+});
+
+winAgain.addEventListener('click', ()=>{ hideWin(); clearSaved(); initPlay(play.level); ensureLoop(); });
+winSave.addEventListener('click', exportFinished);
+winNew.addEventListener('click', ()=>{ hideWin(); setMode('setup'); if(isMobile()) openDrawer(); });
+
+soundBtn.addEventListener('click', ()=>{
+  soundOn=!soundOn;
+  soundBtn.textContent=soundOn?'🔊':'🔇';
+  soundBtn.title=soundOn?'Sound on':'Sound off';
+  soundBtn.setAttribute('aria-pressed', soundOn?'true':'false');
+  try{ localStorage.setItem(SOUND_KEY, soundOn?'1':'0'); }catch(e){}
+  if(soundOn) blipSound();
+});
+
+/* ---------- DMC palette (import / persist / match) ---------- */
+const DMC_KEY='diamondArtStudio.dmc', DMC_USE_KEY='diamondArtStudio.useDmc';
+let builtinDmcCache=null;
+function getBuiltinDmc(){
+  if(!builtinDmcCache) builtinDmcCache=prepareDmc(parseDmcList(BUILTIN_DMC_TEXT));
+  return builtinDmcCache;
+}
+function saveDmcToStorage(){
+  try{
+    if(state.dmc===builtinDmcCache) localStorage.removeItem(DMC_KEY);   // built-in: no custom override needed
+    else localStorage.setItem(DMC_KEY, JSON.stringify(state.dmc.map(d=>({code:d.code,name:d.name,hex:d.hex}))));
+    localStorage.setItem(DMC_USE_KEY, state.useDmc?'1':'0');
+  }catch(e){}
+}
+function updateDmcUI(){
+  const has=state.dmc.length>0;
+  dmcUse.disabled=!has;
+  dmcUse.checked=has && state.useDmc;
+  dmcUse.closest('label').classList.toggle('disabled', !has);
+  dmcStatus.textContent=has ? `${state.dmc.length} DMC colors loaded ✓` : 'No DMC list loaded yet.';
+  dmcImportBtn.textContent=has ? '📥 Replace DMC list' : '📥 Import DMC list';
+}
+function loadDmcFromStorage(){
+  let raw=null, u=null;
+  try{ raw=localStorage.getItem(DMC_KEY); u=localStorage.getItem(DMC_USE_KEY); }catch(e){}
+  let list=null;
+  if(raw!==null && raw!==undefined){
+    try{ list=prepareDmc(JSON.parse(raw)); }catch(e){ list=null; }
+  }
+  if(!list) list=getBuiltinDmc();   // no saved override -> built-in 489-color DMC list
+  state.dmc=list;
+  state.useDmc = (u===null || u===undefined) ? state.dmc.length>0 : u==='1';
+  dmcBuiltinBtn.textContent=`↺ Built-in DMC list (${getBuiltinDmc().length})`;
+  updateDmcUI();
+}
+function applyDmcText(text){
+  const list=prepareDmc(parseDmcList(text));
+  if(list.length<2){
+    dmcErr.textContent='Could not find colors in that list. Each line needs a DMC code and a hex color, e.g. "310, Black, #000000".';
+    return false;
+  }
+  state.dmc=list;
+  state.useDmc=true;
+  saveDmcToStorage();
+  updateDmcUI();
+  dmcEditor.classList.add('hidden');
+  dmcErr.textContent='';
+  toast(`Loaded ${list.length} DMC colors — charts now match your list`);
+  regenerate();
+  return true;
+}
+dmcImportBtn.addEventListener('click', ()=>{ dmcEditor.classList.toggle('hidden'); dmcErr.textContent=''; if(!dmcEditor.classList.contains('hidden')) dmcText.focus(); });
+dmcCancelBtn.addEventListener('click', ()=>{ dmcEditor.classList.add('hidden'); dmcErr.textContent=''; });
+dmcSaveBtn.addEventListener('click', ()=>{ applyDmcText(dmcText.value); });
+dmcClearBtn.addEventListener('click', ()=>{
+  state.dmc=[]; state.useDmc=false; dmcText.value='';
+  saveDmcToStorage(); updateDmcUI();
+  dmcEditor.classList.add('hidden'); dmcErr.textContent='';
+  toast('DMC list removed');
+  regenerate();
+});
+dmcUse.addEventListener('change', ()=>{
+  if(dmcUse.disabled) return;
+  state.useDmc=dmcUse.checked;
+  saveDmcToStorage();
+  regenerate();
+});
+dmcBuiltinBtn.addEventListener('click', ()=>{
+  state.dmc=getBuiltinDmc();
+  state.useDmc=true;
+  saveDmcToStorage();
+  updateDmcUI();
+  dmcEditor.classList.add('hidden'); dmcErr.textContent='';
+  toast(`Restored the built-in DMC list (${state.dmc.length} colors)`);
+  regenerate();
+});
+dmcFileBtn.addEventListener('click', ()=>{ dmcFileInput.value=''; dmcFileInput.click(); });
+dmcFileInput.addEventListener('change', async ()=>{
+  const f=dmcFileInput.files && dmcFileInput.files[0];
+  if(!f) return;
+  try{
+    const text=await f.text();
+    dmcText.value=text;
+    if(!applyDmcText(text)) dmcEditor.classList.remove('hidden');
+  }catch(e){ dmcErr.textContent='Could not read that file.'; }
+});
+
+/* ---------- autosave / resume: a reload (or a phone closing the tab) never loses placed gems ---------- */
+const SAVE_KEY='diamondArtStudio.save';
+let saveTimer=0, savePending=false, savedSession=null;
+
+function buildSessionSnapshot(){
+  if(!play.level || !play.placed || play.done || play.placedCount<=0) return null;
+  const elapsed=play.startTime ? (performance.now()-play.startTime)/1000 : play.elapsed;
+  return packSave(play.level, play.placed, {name:state.imgName, active:play.active, undo:play.undo, elapsed});
+}
+function saveNow(){
+  clearTimeout(saveTimer); saveTimer=0; savePending=false;
+  try{
+    const snap=buildSessionSnapshot();
+    if(snap) localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+    else localStorage.removeItem(SAVE_KEY);
+  }catch(e){}
+}
+function scheduleSave(){
+  if(state.mode!=='play') return;
+  savePending=true;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveNow, 260);
+}
+function updateResumeBar(){
+  if(state.mode==='setup'){
+    const show=!!savedSession;
+    resumeBar.classList.toggle('hidden', !show);
+    emptyHint.classList.toggle('hidden', !!state.level || show);   // the card replaces the empty-state hint
+  } else {
+    resumeBar.classList.add('hidden');
+  }
+}
+function clearSaved(){
+  clearTimeout(saveTimer); saveTimer=0; savePending=false;
+  savedSession=null;
+  updateResumeBar();
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+}
+function checkSavedSession(){
+  savedSession=null;
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(raw) savedSession=unpackSave(JSON.parse(raw));
+  }catch(e){ savedSession=null; }
+  if(savedSession) resumeSub.textContent=`${savedSession.placedCount.toLocaleString()} of ${savedSession.level.total.toLocaleString()} gems · ${savedSession.level.palette.length} colors`;
+  updateResumeBar();
+}
+function resumeSavedSession(){
+  const s=savedSession;
+  if(!s) return;
+  savedSession=null;
+  resumeBar.classList.add('hidden');
+  state.imgName=s.name||'picture';
+  state.cols=s.level.width;
+  colsRange.value=String(clamp(state.cols, +colsRange.min, +colsRange.max));
+  colsVal.textContent=String(state.cols);
+  if(!s.level.autoColors) state.colors=s.level.palette.length;
+  dzText.innerHTML='↺ Resumed chart<br><small>drop a picture to start a new one</small>';
+  setLevel(s.level);
+  chartStats.textContent+=' · resumed';
+  updateColorsUI();
+  setMode('play');
+  initPlay(s.level, s);
+  ensureLoop();
+  toast(`Resumed — ${s.placedCount.toLocaleString()} gems already placed ✨`);
+}
+resumeGo.addEventListener('click', resumeSavedSession);
+resumeDrop.addEventListener('click', ()=>{ clearSaved(); toast('Discarded — upload a picture to start fresh'); if(isMobile() && !state.level) openDrawer(); });
+window.addEventListener('pagehide', ()=>{ if(savePending) saveNow(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && savePending) saveNow(); });
+
+/* ---------- resize + init ---------- */
+const ro=new ResizeObserver(()=>{
+  sizeViewCanvases();
+  if(state.mode==='play' && play.level){
+    if(play.zoom<=1.001) fitView();
+    clampPan();
+    rebuildPlayCaches(true);
+  } else {
+    drawSetupPreview();
+  }
+});
+ro.observe(stage);
+
+colsVal.textContent=state.cols;
+colorsVal.textContent=state.colors;
+try{ const a=localStorage.getItem(AUTO_KEY); if(a==='1') state.autoColors=true; else if(a==='0') state.autoColors=false; }catch(e){}
+updateColorsUI();
+try{ const pm=localStorage.getItem(PLACE_KEY); if(pm==='click'||pm==='drag') state.placeMode=pm; }catch(e){}
+updatePlaceUI();
+try{ const ds=localStorage.getItem(DRILL_KEY); if(ds==='square'||ds==='rounded') state.drillShape=ds; }catch(e){}
+updateDrillUI();
+try{ const lv=localStorage.getItem(LIGHT_KEY); if(lv==='off'||lv==='glow'||lv==='sparkle') state.lighting=lv; }catch(e){}
+updateLightUI();
+try{ const hv=localStorage.getItem(HINTS_KEY); if(hv==='1') state.hints=true; else if(hv==='0') state.hints=false; }catch(e){}
+updateHintsUI();
+try{ if(localStorage.getItem(SOUND_KEY)==='0'){ soundOn=false; soundBtn.textContent='🔇'; soundBtn.title='Sound off'; soundBtn.setAttribute('aria-pressed','false'); } }catch(e){}
+loadDmcFromStorage();
+sizeViewCanvases();
+setMode('setup');
+drawSetupPreview();
+checkSavedSession();
+if(isMobile() && !state.level && !savedSession) openDrawer();   // fresh phone start: show the picture picker right away
+</script>
+</body>
+</html>
