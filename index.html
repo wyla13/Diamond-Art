@@ -52,11 +52,13 @@
   .hint{font-size:11.5px;color:var(--muted);line-height:1.5;margin:0}
 
   .dropzone{
-    display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 14px;
+    position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 14px;
     border:1.5px dashed rgba(255,255,255,.2);border-radius:14px;cursor:pointer;text-align:center;
     color:var(--muted);font-size:13px;transition:.15s;background:rgba(255,255,255,.02);line-height:1.45;
   }
-  .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(255,143,107,.09);color:var(--text)}
+  .dropzone:hover,.dropzone.drag,.dropzone:focus-within{border-color:var(--accent);background:rgba(255,143,107,.09);color:var(--text)}
+  /* the file input stays in the layout (not display:none) so the <label> opens the picker natively on iOS Safari */
+  .file-input-sr{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
   .dropzone .dzIcon{font-size:26px}
   .dropzone small{opacity:.75}
 
@@ -278,8 +280,8 @@
   <aside id="setupPanel">
     <section>
       <h3>Picture</h3>
-      <label id="dropzone" class="dropzone">
-        <input type="file" id="fileInput" accept="image/*" hidden>
+      <label id="dropzone" class="dropzone" title="Choose a photo from your library or files">
+        <input type="file" id="fileInput" class="file-input-sr" accept="image/*">
         <span class="dzIcon">🖼️</span>
         <span id="dzText">Drop a picture here<br><small>or click to browse</small></span>
       </label>
@@ -2736,8 +2738,11 @@ window.addEventListener('keyup', e=>{
 });
 
 /* ---------- wiring ---------- */
-dropzone.addEventListener('click', ()=>{ fileInput.value=''; fileInput.click(); });
-fileInput.addEventListener('change', ()=>{ if(fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]); });
+// The dropzone is a <label> wrapping the file input, so the browser opens the photo picker natively on tap/click.
+// Do NOT also call fileInput.click() from a click handler: the <label> would trigger the input a second time,
+// and on iOS Safari that double-trigger opens the picker then immediately cancels it, so no photo is ever returned.
+// Reset the value after reading it, so picking the same photo again still fires 'change'.
+fileInput.addEventListener('change', ()=>{ const f=fileInput.files && fileInput.files[0]; fileInput.value=''; if(f) handleFile(f); });
 
 document.addEventListener('dragover', e=>{ e.preventDefault(); dropzone.classList.add('drag'); });
 document.addEventListener('dragleave', e=>{ if(e.relatedTarget===null) dropzone.classList.remove('drag'); });
